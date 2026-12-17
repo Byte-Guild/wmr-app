@@ -78,7 +78,7 @@ jobs:
         run: |
           export EXPO_PUBLIC_BUILD="web ${GITHUB_REF_NAME} · ${GITHUB_SHA::7}"
           export PACK_INDEX_URL="${PRODUCTION_URL%/}/data/index.json"
-          npx expo export --platform web --output-dir ../../site-web
+          npx expo export --platform web --clear --output-dir ../../site-web
       - name: Assemble site
         run: |
           cp -r site-web/. site/
