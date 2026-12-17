@@ -1,8 +1,8 @@
 name: Publish web app and data packs
 
 # Publikuje na GitHub Pages (zdarma) dvě věci v jednom artefaktu:
-#   https://hrochveliky.github.io/wmr-app/          webová verze aplikace (expo export -p web)
-#   https://hrochveliky.github.io/wmr-app/data/     index.json + datové balíčky, které si appka stahuje
+#   https://byte-guild.github.io/wmr-app/          webová verze aplikace (expo export -p web)
+#   https://byte-guild.github.io/wmr-app/data/     index.json + datové balíčky, které si appka stahuje
 # Spouští se po pushi do main, který mění aplikaci nebo data, nebo ručně:
 # Actions → "Publish web app and data packs" → Run workflow (větev main).
 # Jednorázově: Settings → Pages → Source = "GitHub Actions".

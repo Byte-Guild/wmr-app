@@ -13,16 +13,16 @@ Projekt „Warmaster Revolution App“ v [Google Cloud Console](https://console.
 2. **Google Auth Platform → Get started:** název `Warmaster Revolution App (komunitní)`, e-mail podpory,
    Audience **External**, kontaktní e-mail, souhlas s User Data Policy.
 3. **Branding:** bez loga (logo by vyžadovalo ověření značky); domovská stránka
-   `https://hrochveliky.github.io/wmr-app/`; privacy policy `https://hrochveliky.github.io/wmr-app/privacy.html`
-   (zdroj `apps/mobile/public/privacy.html`); autorizovaná doména `hrochveliky.github.io`.
+   `https://byte-guild.github.io/wmr-app/`; privacy policy `https://byte-guild.github.io/wmr-app/privacy.html`
+   (zdroj `apps/mobile/public/privacy.html`); autorizovaná doména `byte-guild.github.io`.
 4. **Audience:** dokud je stav *Testing*, funguje přihlášení jen pro účty v **Test users** (max. 100).
    Pro všechny uživatele přepnout na *In production* (u necitlivého scope bez auditu).
 5. **Data Access → Add or remove scopes:** jen `https://www.googleapis.com/auth/drive.appdata`.
 6. **Clients:**
-   - **Web application:** Authorized JavaScript origins `https://hrochveliky.github.io` a `http://localhost:8081`,
+   - **Web application:** Authorized JavaScript origins `https://byte-guild.github.io` a `http://localhost:8081`,
      redirect URIs prázdné. Jeho Client ID je v `apps/mobile/src/config.ts` (`GOOGLE_WEB_CLIENT_ID`) – web ho
      používá přímo, Android jako `webClientId`. Client ID není tajné; client secret appka nepotřebuje.
-   - **Android:** balíček `io.github.hrochveliky.wmrapp` + SHA-1 podpisového klíče z EAS (expo.dev → projekt →
+   - **Android:** balíček `com.byte_guild.wmrapp` + SHA-1 podpisového klíče z EAS (expo.dev → projekt →
      Credentials → Android, nebo `npx eas-cli credentials -p android`). Po nahrání do Google Play přidat
      druhého Android klienta se SHA-1 z Play Console (Setup → App signing). Při změně application ID nový klient.
 

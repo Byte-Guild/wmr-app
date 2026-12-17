@@ -2,6 +2,7 @@
 
 Free, open-source, **offline-first** companion app (army builder with rules checking, quick reference for play) for the tabletop game
 [Warmaster Revolution](https://www.wm-revolution.com/). Android first, then tablets, iOS and web.
+A community project maintained by [Byte Guild](https://github.com/Byte-Guild); not an official Games Workshop product.
 
 > Status: early version. All 25 armies, the Regiments of Renown and the magic items are imported (Armies book v2.26);
 > the builder validates army lists against the books, shows a quick reference (stats, special rules, items) for play,
@@ -33,7 +34,7 @@ cd apps/mobile && npx expo install --fix && pnpm start   # first run aligns Expo
 
 ## Data packs
 
-Try the web version at https://hrochveliky.github.io/wmr-app/ (rebuilt from `main` automatically, or run the workflow "Publish web app and data packs" in the Actions tab).
+Try the web version at https://byte-guild.github.io/wmr-app/ (rebuilt from `main` automatically, or run the workflow "Publish web app and data packs" in the Actions tab).
 
 Data is delivered as packs published to GitHub Pages (`index.json` + `packs/*.json`), in two types: **rules**
 (`wmr-rules`, from the rulebook) and **armies** (`wmr-armies`, from the army book). The app ships with both (works

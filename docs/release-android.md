@@ -8,7 +8,9 @@
    npx eas-cli login
    npx eas-cli init            # links the app to your Expo account (writes extra.eas.projectId to app.json)
    ```
-4. Application ID is `io.github.hrochveliky.wmrapp` (`app.json` → `expo.android.package`).
+   The Expo project belongs to the Expo organization `byte-guild` (`app.json` → `expo.owner`); the robot token in
+   `EXPO_TOKEN` must be a robot of that organization.
+4. Application ID is `com.byte_guild.wmrapp` (`app.json` → `expo.android.package`).
    It can be changed freely **until the first upload to Play Console**; after that it is permanent.
 
 ## Build
@@ -31,7 +33,7 @@ in `app.json`. The first Android build had to be interactive to create the keyst
 3. Testers → create an email list (up to 100) → copy the opt-in link and open it on the phone.
 4. Fill the store listing, content rating, **Data safety** (the app collects no personal data; optional sync stores the
    user's armies in their own Google Drive app folder, see `docs/google-sync-setup.md`) and the privacy policy URL
-   https://hrochveliky.github.io/wmr-app/privacy.html (see `docs/privacy-policy.md`) before moving to closed/production testing.
+   https://byte-guild.github.io/wmr-app/privacy.html (see `docs/privacy-policy.md`) before moving to closed/production testing.
    Add an Android OAuth client with the Play App Signing SHA-1 so Google sign-in works in the Play build.
 
 ## Next uploads
