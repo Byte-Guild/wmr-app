@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
-import * as Application from "expo-application";
-import Constants from "expo-constants";
 import { BUNDLED_ARMIES, BUNDLED_RULES } from "@wmr/data";
 import type { DataPack, PackType } from "@wmr/data";
 import { packLanguageNames, packLanguages, packRef } from "@wmr/core";
@@ -12,18 +10,12 @@ import { pickBackupFile, saveBackupFile } from "../backupFile.ts";
 import { runImport, useAppData } from "../state.tsx";
 import { backupFileName, backupText } from "../storage.ts";
 import { Icon } from "../ui/Icon.tsx";
-import { APP_VARIANT } from "../config.ts";
+import { appVersionLabel, buildInfoText } from "../buildInfo.ts";
 import { Accordion } from "../ui/rules.tsx";
 import { Badge, BigHeader, Body, Button, Card, Field, Row, Screen, SectionTitle, Segmented, Sheet, Txt } from "../ui/kit.tsx";
 
 const PRIVACY_URL = "https://byte-guild.github.io/wmr-app/privacy.html";
 
-function appVersionLabel(): string {
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "";
-  const build = Application.nativeBuildVersion ?? process.env.EXPO_PUBLIC_BUILD;
-  const label = build ? `${version} (${build})` : version;
-  return APP_VARIANT === "production" ? label : `${label} · ${APP_VARIANT}`;
-}
 
 // Názvy jazyků vždy v daném jazyce, aby je člověk našel i v cizím rozhraní.
 const LANGUAGE_LABEL: Partial<Record<AppSettings["language"], string>> = { en: "English", cs: "Čeština" };
@@ -37,6 +29,7 @@ export function SettingsScreen() {
   const { packs } = app;
   const [packText, setPackText] = useState("");
   const [backup, setBackup] = useState("");
+  const [buildInfo, setBuildInfo] = useState("");
   const saveFile = () =>
     saveBackupFile(backupFileName(), backupText(app.armies, appVersionLabel()), t("settings.backupShareTitle")).then(
       (ok) => (ok ? app.markBackedUp() : app.notify(t("settings.backupNoShare"))),
@@ -318,6 +311,11 @@ export function SettingsScreen() {
           <Txt v="muted" style={{ marginTop: 6 }}>
             {t("settings.version", { version })}
           </Txt>
+          {buildInfo ? (
+            <TextBox value={buildInfo} />
+          ) : (
+            <Button label={t("variant.infoTitle")} icon="copy" variant="ghost" small onPress={() => setBuildInfo(buildInfoText())} />
+          )}
           <Txt v="bold" style={{ marginTop: 6 }}>
             Created by Hroch
           </Txt>

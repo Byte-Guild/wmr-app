@@ -318,6 +318,11 @@ export const cs: Record<MessageKey, Message> = {
   "sync.disconnectFailed": "Synchronizaci se nepodařilo vypnout. Zkontroluj připojení a zkus to znovu.",
   "settings.backupShow": "Zobrazit jako text",
   "settings.about": "O aplikaci",
+  "variant.staging": "testovací verze",
+  "variant.development": "vývojová verze",
+  "variant.infoTitle": "Údaje o buildu",
+  "variant.infoHint": "Tohle není produkční appka. Data a nastavení jsou oddělené od produkční verze. Při hlášení chyby přilož tyto údaje.",
+  "variant.copy": "Zkopírovat pro hlášení chyby",
   "settings.version": "Verze {version}",
   "settings.aboutText": "Neoficiální komunitní pomůcka pro Warmaster Revolution. Nemá nic společného s Games Workshop. Open source.",
 

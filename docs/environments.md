@@ -26,6 +26,19 @@ Every new variant needs once:
 2. An Android OAuth client in Google Cloud for its package and the SHA-1 of that keystore (Google sign-in for sync),
    see `docs/google-sync-setup.md`.
 
+## App icons and the non-production banner
+
+Every variant has its own icon (motif "Prapor", a banner on a spear; own drawing, no Games Workshop artwork):
+production on parchment, `staging` on orange with the label STAGING, `development` on blue with the label DEV.
+`variants.ts` (`VARIANT_BRAND`, `variantIcons`) holds the colours and paths, `app.config.ts` sets `icon`, `ios.icon`,
+`android.adaptiveIcon` (incl. the monochrome themed icon) and `web.favicon`. Files are in `apps/mobile/assets/brand/`,
+drawn by `tools/brand/brand.ts` and rendered with `node tools/brand/render.ts` (needs Playwright). Icons are native:
+a change needs a new build, an Expo update does not change them.
+
+Non-production builds show a thin strip in the variant colour under the status bar (`src/ui/VariantBanner.tsx`).
+Tapping it shows build details (variant, version, channel, update, data URL) to copy into a bug report; the same
+details are under Settings → About in every variant.
+
 ## Updates without a new build (Expo Update)
 
 `expo-updates` is configured with `runtimeVersion` policy `fingerprint` (`app.json`) and one channel per EAS profile

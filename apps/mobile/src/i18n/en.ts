@@ -317,6 +317,11 @@ export const en = {
   "sync.disconnectFailed": "Could not turn off sync. Check the connection and try again.",
   "settings.backupShow": "Show as text",
   "settings.about": "About",
+  "variant.staging": "test version",
+  "variant.development": "development version",
+  "variant.infoTitle": "Build details",
+  "variant.infoHint": "This is not the production app. Data and settings are separate from the production app. Include these details when reporting a bug.",
+  "variant.copy": "Copy for a bug report",
   "settings.version": "Version {version}",
   "settings.aboutText": "Unofficial community helper for Warmaster Revolution. Not affiliated with Games Workshop. Open source.",
 
