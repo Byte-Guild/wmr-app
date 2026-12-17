@@ -35,10 +35,26 @@ Every new variant needs once:
 native part: after a change to native dependencies or `app.json`, build `staging` again. The free Expo plan includes
 15 Android builds a month and 1,000 monthly active users for updates.
 
+## Release to production
+
+1. Raise `expo.version` in `apps/mobile/app.json` in a normal PR and merge it.
+2. GitHub → Releases → *Draft a new release* → new tag `vX.Y.Z` (same version) on `main` → *Publish release*.
+3. The workflow **Release (production)** (`.github/workflows/release.yml`) checks the tag, the version and the tests,
+   then waits for approval in the GitHub environment `production`.
+4. After approval it builds the web app and the data packs and deploys them to Cloudflare Pages (project `wmr-app`,
+   for now https://wmr-app.pages.dev). With the repository variable `PRODUCTION_OTA=true` it also sends an Expo Update
+   to the channel `production`.
+5. A production build for Google Play stays manual: `npx eas-cli build -p android --profile production`.
+
+One-time setup:
+- Cloudflare: account, Pages project `wmr-app` (Direct Upload), API token with *Cloudflare Pages: Edit*.
+- GitHub: environment `production` with *Required reviewers* and deployment tags `v*`; secrets
+  `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; optional variables `PRODUCTION_URL`, `PRODUCTION_OTA`
+  (then also `EXPO_TOKEN` in the environment).
+
 ## Next steps (planned)
 
-1. A "Release" workflow with the GitHub environment `production` (approval required): tag `vX.Y.Z`, deploy web and
-   data to Cloudflare Pages on the own domain, then an update to the channel `production` or a production build for
-   Google Play. Needs the domain byte-guild.com and a Cloudflare account.
-2. Then the web on GitHub Pages becomes staging only (`APP_VARIANT=staging` in `publish-data.yml`) and the production
-   app reads data from the own domain (`variants.ts`).
+1. Domain byte-guild.com: add it to the Cloudflare Pages project (e.g. `wmr.byte-guild.com`), set `PRODUCTION_URL`,
+   and point the production variant's data URL in `variants.ts` to it.
+2. Then the web on GitHub Pages becomes staging only (`APP_VARIANT=staging` in `publish-data.yml`), and the privacy
+   policy URL for Google Play and Google sign-in moves to the own domain.
