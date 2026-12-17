@@ -10,6 +10,7 @@ import { useAppData } from "../state.tsx";
 import { FONTS, RADIUS, TOUCH } from "../theme.ts";
 import { Icon } from "./Icon.tsx";
 import type { IconName } from "./Icon.tsx";
+import { VariantBanner } from "./VariantBanner.tsx";
 
 // Základní stavebnice obrazovek: text, lišty, tlačítka, karty, štítky, stepper, přepínače, dialogy.
 
@@ -62,6 +63,7 @@ export function Screen({ children }: { children: ReactNode }) {
     <View style={{ flex: 1, backgroundColor: colors.bar }}>
       <StatusBar style="light" />
       <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
+        <VariantBanner />
         <View style={{ flex: 1, backgroundColor: colors.bg }}>{children}</View>
       </SafeAreaView>
       <TabBar />
