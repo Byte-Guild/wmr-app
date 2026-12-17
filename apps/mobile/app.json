@@ -2,16 +2,16 @@
   "expo": {
     "name": "Warmaster Revolution App",
     "slug": "warmaster-revolution-app",
-    "owner": "copy-and-paste-masters",
+    "owner": "byte-guild",
     "version": "0.1.0",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "io.github.hrochveliky.wmrapp",
+      "package": "io.github.byteguild.wmrapp",
       "versionCode": 1
     },
     "ios": {
-      "bundleIdentifier": "io.github.hrochveliky.wmrapp",
+      "bundleIdentifier": "io.github.byteguild.wmrapp",
       "supportsTablet": true
     },
     "web": {

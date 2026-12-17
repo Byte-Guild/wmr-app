@@ -1,5 +1,7 @@
 # Repository settings
 
+The repository lives in the GitHub organization [Byte-Guild](https://github.com/Byte-Guild) (moved from `HrochVeliky/wmr-app`; GitHub redirects the old repository URLs, but not the old GitHub Pages address). Steps of the move: [byte-guild-migration.md](byte-guild-migration.md).
+
 ## Protecting `main`
 
 Merging to `main` publishes the web app and the data packs to GitHub Pages, so `main` should only change through a pull request with green CI.
@@ -28,3 +30,10 @@ require a pull request before merging with 0 approvals, require status check `ch
 - `https://<owner>.github.io/wmr-app/data/index.json` and the packs that the app downloads.
 
 Every deployment replaces the whole site, so the web app and the data are always built from the same commit.
+
+## Secrets
+
+- Actions secret `EXPO_TOKEN` (Settings → Secrets and variables → Actions): Expo robot token of the Expo organization `byte-guild`, used by `.github/workflows/eas-build.yml`.
+- Codespaces secret `EXPO_TOKEN`: the same kind of token, as a personal Codespaces secret (github.com → Settings → Codespaces) with access to `Byte-Guild/wmr-app`.
+
+Organizations on GitHub Free cannot pay for Codespaces, so a codespace of this repository is billed to the person who creates it (their personal free quota).

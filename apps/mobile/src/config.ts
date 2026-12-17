@@ -2,7 +2,7 @@
  * Adresa index.json s datovými balíčky. Publikuje ji workflow .github/workflows/publish-data.yml
  * na GitHub Pages (Settings → Pages → Source = GitHub Actions).
  */
-export const PACK_INDEX_URL = "https://hrochveliky.github.io/wmr-app/data/index.json";
+export const PACK_INDEX_URL = "https://byte-guild.github.io/wmr-app/data/index.json";
 
 /**
  * OAuth klient typu Web z Google Cloud projektu appky (Google Auth Platform → Clients).
