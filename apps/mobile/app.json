@@ -7,11 +7,11 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "io.github.byteguild.wmrapp",
+      "package": "com.byte_guild.wmrapp",
       "versionCode": 1
     },
     "ios": {
-      "bundleIdentifier": "io.github.byteguild.wmrapp",
+      "bundleIdentifier": "com.byte_guild.wmrapp",
       "supportsTablet": true
     },
     "web": {

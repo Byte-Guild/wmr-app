@@ -13,7 +13,7 @@ Nové adresy:
 | Index dat | hrochveliky.github.io/wmr-app/data/index.json | byte-guild.github.io/wmr-app/data/index.json |
 | Privacy policy | hrochveliky.github.io/wmr-app/privacy.html | byte-guild.github.io/wmr-app/privacy.html |
 | Expo owner | copy-and-paste-masters | byte-guild |
-| Application ID | io.github.hrochveliky.wmrapp | io.github.byteguild.wmrapp (jen pokud se schválí) |
+| Application ID | io.github.hrochveliky.wmrapp | com.byte_guild.wmrapp (podle domény byte-guild.com; pomlčka v ID nesmí být) |
 
 ## 0. Před převodem
 
@@ -63,7 +63,7 @@ V projektu „Warmaster Revolution App" v Google Cloud Console, **Google Auth Pl
    (starou `hrochveliky.github.io` můžeš po přechodu odebrat).
 2. **Clients → Web client:** do *Authorized JavaScript origins* přidej `https://byte-guild.github.io`.
 3. **Clients → Android:** při změně application ID vytvoř nového Android klienta s balíčkem
-   `io.github.byteguild.wmrapp` a SHA-1 nového podpisového klíče (krok 5). Starého klienta pak smaž.
+   `com.byte_guild.wmrapp` a SHA-1 nového podpisového klíče (krok 5). Starého klienta pak smaž.
 4. Web Client ID v `apps/mobile/src/config.ts` se nemění.
 
 ## 4. Expo (expo.dev)

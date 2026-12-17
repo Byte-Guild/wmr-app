@@ -22,7 +22,7 @@ Projekt „Warmaster Revolution App“ v [Google Cloud Console](https://console.
    - **Web application:** Authorized JavaScript origins `https://byte-guild.github.io` a `http://localhost:8081`,
      redirect URIs prázdné. Jeho Client ID je v `apps/mobile/src/config.ts` (`GOOGLE_WEB_CLIENT_ID`) – web ho
      používá přímo, Android jako `webClientId`. Client ID není tajné; client secret appka nepotřebuje.
-   - **Android:** balíček `io.github.byteguild.wmrapp` + SHA-1 podpisového klíče z EAS (expo.dev → projekt →
+   - **Android:** balíček `com.byte_guild.wmrapp` + SHA-1 podpisového klíče z EAS (expo.dev → projekt →
      Credentials → Android, nebo `npx eas-cli credentials -p android`). Po nahrání do Google Play přidat
      druhého Android klienta se SHA-1 z Play Console (Setup → App signing). Při změně application ID nový klient.
 

@@ -10,7 +10,7 @@
    ```
    The Expo project belongs to the Expo organization `byte-guild` (`app.json` → `expo.owner`); the robot token in
    `EXPO_TOKEN` must be a robot of that organization.
-4. Application ID is `io.github.byteguild.wmrapp` (`app.json` → `expo.android.package`).
+4. Application ID is `com.byte_guild.wmrapp` (`app.json` → `expo.android.package`).
    It can be changed freely **until the first upload to Play Console**; after that it is permanent.
 
 ## Build
