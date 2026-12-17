@@ -1,0 +1,4 @@
+# Nativní složky generuje Expo (prebuild) při buildu. Jsou i v kořenovém .gitignore, ale EAS počítá
+# otisk (runtimeVersion "fingerprint") jen z této složky a bez gitu, takže je musí vidět i tady.
+android/
+ios/
