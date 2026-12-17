@@ -16,14 +16,15 @@
 ## Build
 ```sh
 cd apps/mobile
-npx eas-cli build -p android --profile preview      # APK for quick install on your phone
+npx eas-cli build -p android --profile preview      # APK of the production app for quick install on your phone
+npx eas-cli build -p android --profile staging      # APK of "WMR Staging" (installs next to it, see docs/environments.md)
 npx eas-cli build -p android --profile production   # AAB (Android App Bundle) for Google Play
 ```
 The free Expo plan includes a limited number of low-priority builds per month; builds queue and may take a while.
 
 ### From GitHub Actions
-The workflow **EAS build (Android preview)** (`.github/workflows/eas-build.yml`) starts a preview APK build by hand:
-Actions → EAS build (Android preview) → Run workflow. It only uploads the project and exits (`--no-wait`); the APK
+The workflow **EAS build (Android APK)** (`.github/workflows/eas-build.yml`) starts an APK build by hand:
+Actions → EAS build (Android APK) → Run workflow, with the profile `preview`, `staging` or `development`. It only uploads the project and exits (`--no-wait`); the APK
 appears on expo.dev. It needs the repository secret `EXPO_TOKEN` (an Expo robot token) and `extra.eas.projectId`
 in `app.json`. The first Android build had to be interactive to create the keystore; later builds reuse it.
 

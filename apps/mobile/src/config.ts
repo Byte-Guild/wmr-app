@@ -1,8 +1,16 @@
+import Constants from "expo-constants";
+import type { AppVariant } from "../variants.ts";
+
+const extra = (Constants.expoConfig?.extra ?? {}) as { appVariant?: AppVariant; packIndexUrl?: string };
+
+/** Varianta appky (prostředí), kterou nastavil app.config.ts podle APP_VARIANT. */
+export const APP_VARIANT: AppVariant = extra.appVariant ?? "production";
+
 /**
- * Adresa index.json s datovými balíčky. Publikuje ji workflow .github/workflows/publish-data.yml
- * na GitHub Pages (Settings → Pages → Source = GitHub Actions).
+ * Adresa index.json s datovými balíčky; podle varianty ji nastavuje app.config.ts (variants.ts).
+ * Na GitHub Pages ji publikuje workflow .github/workflows/publish-data.yml.
  */
-export const PACK_INDEX_URL = "https://byte-guild.github.io/wmr-app/data/index.json";
+export const PACK_INDEX_URL = extra.packIndexUrl ?? "https://byte-guild.github.io/wmr-app/data/index.json";
 
 /**
  * OAuth klient typu Web z Google Cloud projektu appky (Google Auth Platform → Clients).
