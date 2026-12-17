@@ -4,6 +4,12 @@
     "slug": "warmaster-revolution-app",
     "owner": "byte-guild",
     "version": "0.1.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/af5adf95-80ca-48dd-ba2f-cb03c8c642c5"
+    },
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "android": {

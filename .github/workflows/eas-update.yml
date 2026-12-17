@@ -1,0 +1,61 @@
+name: EAS update (staging)
+
+# Po každém merge do main, který mění appku nebo data, pošle novou verzi JavaScriptu (a vestavěných dat)
+# do appky "WMR Staging" bez nového buildu (Expo Update, kanál "staging"). Appka si ji stáhne při
+# dalším spuštění. Dostanou ji jen buildy se stejným otiskem nativní části (runtimeVersion policy
+# "fingerprint"); když se změní nativní část, je potřeba nový build profilem "staging".
+# Ručně: Actions → "EAS update (staging)" → Run workflow. Potřebuje secret EXPO_TOKEN.
+# Popis prostředí: docs/environments.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/**"
+      - "apps/mobile/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/eas-update.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eas-update-staging
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Chybí secret EXPO_TOKEN (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: expo/expo-github-action@v9
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Publish update to channel staging
+        working-directory: apps/mobile
+        env:
+          # Stejná varianta jako build profilu "staging" (eas.json), jinak by nesouhlasil otisk ani ID appky.
+          APP_VARIANT: staging
+          COMMIT_TITLE: ${{ github.event.head_commit.message }}
+        run: |
+          msg="${COMMIT_TITLE%%$'\n'*}"
+          [ -n "$msg" ] || msg="manual run"
+          eas update --channel staging --environment preview --platform android \
+            --message "${GITHUB_SHA::7} $msg" --non-interactive
+          echo "Update pro kanál staging odeslán (${GITHUB_SHA::7})." >> "$GITHUB_STEP_SUMMARY"
