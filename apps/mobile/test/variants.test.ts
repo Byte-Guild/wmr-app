@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseVariant, variantConfig } from "../variants.ts";
+
+const base = { name: "Warmaster Revolution App", androidPackage: "com.byte_guild.wmrapp", iosBundleId: "com.byte-guild.wmrapp" };
+
+test("production keeps the store ids and name", () => {
+  const v = variantConfig(parseVariant(undefined), base);
+  assert.equal(v.name, base.name);
+  assert.equal(v.android.package, "com.byte_guild.wmrapp");
+  assert.equal(v.ios.bundleIdentifier, "com.byte-guild.wmrapp");
+  assert.equal(v.extra.appVariant, "production");
+});
+
+test("staging and development get their own ids so they install side by side", () => {
+  const staging = variantConfig(parseVariant("staging"), base);
+  const dev = variantConfig(parseVariant("development"), base);
+  assert.equal(staging.android.package, "com.byte_guild.wmrapp.staging");
+  assert.equal(staging.ios.bundleIdentifier, "com.byte-guild.wmrapp.staging");
+  assert.equal(dev.android.package, "com.byte_guild.wmrapp.dev");
+  assert.notEqual(staging.name, dev.name);
+  // Android package segments must not contain '-', iOS bundle ids must not contain '_'.
+  for (const v of [staging, dev]) {
+    assert.match(v.android.package, /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/);
+    assert.match(v.ios.bundleIdentifier, /^[A-Za-z0-9.-]+$/);
+  }
+});
+
+test("PACK_INDEX_URL overrides the data address", () => {
+  assert.equal(variantConfig("staging", base, "http://localhost:8080/index.json").extra.packIndexUrl, "http://localhost:8080/index.json");
+  assert.match(variantConfig("staging", base).extra.packIndexUrl, /^https:\/\/.+\/index\.json$/);
+});
+
+test("unknown variant is an error", () => {
+  assert.throws(() => parseVariant("prod"));
+});

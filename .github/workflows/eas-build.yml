@@ -1,6 +1,8 @@
-name: EAS build (Android preview)
+name: EAS build (Android APK)
 
-# Ruční spuštění: Actions → "EAS build (Android preview)" → Run workflow.
+# Ruční spuštění: Actions → "EAS build (Android APK)" → Run workflow.
+# Profil určuje variantu appky (apps/mobile/eas.json, docs/environments.md): staging a development
+# se instalují vedle produkční appky. První build každé varianty musí být interaktivní kvůli keystore.
 # Build běží na serverech Expo. Odkaz na build na expo.dev se hned objeví v souhrnu běhu
 # (Summary). Se zaškrtnutým "Počkat na dokončení" workflow čeká na konec buildu a do souhrnu
 # doplní i přímý odkaz na stažení APK. Oba odkazy mají v souhrnu i QR kód pro telefon
@@ -9,6 +11,11 @@ name: EAS build (Android preview)
 on:
   workflow_dispatch:
     inputs:
+      profile:
+        description: Profil buildu (varianta appky)
+        type: choice
+        options: [preview, staging, development]
+        default: preview
       wait:
         description: Počkat na dokončení buildu a přidat odkaz na stažení APK
         type: boolean
@@ -49,8 +56,10 @@ jobs:
       - name: Start EAS build
         id: start
         working-directory: apps/mobile
+        env:
+          PROFILE: ${{ inputs.profile }}
         run: |
-          eas build --platform android --profile preview --non-interactive --no-wait --json > build.json
+          eas build --platform android --profile "$PROFILE" --non-interactive --no-wait --json > build.json
           id=$(jq -r '.[0].id' build.json)
           owner=$(jq -r '.expo.owner' app.json)
           slug=$(jq -r '.expo.slug' app.json)
@@ -59,7 +68,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "::notice title=EAS build::$url"
           {
-            echo "## EAS build (Android preview)"
+            echo "## EAS build (Android, profil $PROFILE)"
             echo
             echo "Build na expo.dev: [$id]($url)"
             echo

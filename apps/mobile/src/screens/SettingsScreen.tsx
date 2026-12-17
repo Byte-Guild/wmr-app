@@ -12,6 +12,7 @@ import { pickBackupFile, saveBackupFile } from "../backupFile.ts";
 import { runImport, useAppData } from "../state.tsx";
 import { backupFileName, backupText } from "../storage.ts";
 import { Icon } from "../ui/Icon.tsx";
+import { APP_VARIANT } from "../config.ts";
 import { Accordion } from "../ui/rules.tsx";
 import { Badge, BigHeader, Body, Button, Card, Field, Row, Screen, SectionTitle, Segmented, Sheet, Txt } from "../ui/kit.tsx";
 
@@ -20,7 +21,8 @@ const PRIVACY_URL = "https://byte-guild.github.io/wmr-app/privacy.html";
 function appVersionLabel(): string {
   const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "";
   const build = Application.nativeBuildVersion ?? process.env.EXPO_PUBLIC_BUILD;
-  return build ? `${version} (${build})` : version;
+  const label = build ? `${version} (${build})` : version;
+  return APP_VARIANT === "production" ? label : `${label} · ${APP_VARIANT}`;
 }
 
 // Názvy jazyků vždy v daném jazyce, aby je člověk našel i v cizím rozhraní.
