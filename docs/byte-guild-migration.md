@@ -13,7 +13,7 @@ Nové adresy:
 | Index dat | hrochveliky.github.io/wmr-app/data/index.json | byte-guild.github.io/wmr-app/data/index.json |
 | Privacy policy | hrochveliky.github.io/wmr-app/privacy.html | byte-guild.github.io/wmr-app/privacy.html |
 | Expo owner | copy-and-paste-masters | byte-guild |
-| Application ID | io.github.hrochveliky.wmrapp | com.byte_guild.wmrapp (podle domény byte-guild.com; pomlčka v ID nesmí být) |
+| Application ID | io.github.hrochveliky.wmrapp | com.byte_guild.wmrapp (Android, pomlčka tam nesmí být); iOS bundle ID com.byte-guild.wmrapp (podtržítko tam nesmí být) |
 
 ## 0. Před převodem
 

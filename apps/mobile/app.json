@@ -11,7 +11,7 @@
       "versionCode": 1
     },
     "ios": {
-      "bundleIdentifier": "com.byte_guild.wmrapp",
+      "bundleIdentifier": "com.byte-guild.wmrapp",
       "supportsTablet": true
     },
     "web": {
