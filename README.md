@@ -55,7 +55,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licensing
 
-- Code: to be chosen (see CONTRIBUTING).
+- Code: [MIT License](LICENSE).
 - Rules/army data and artwork belong to the Warmaster Revolution project and its contributors; the data is
-  used with the permission of the Warmaster Rules Committee (WMRC) — **permission is being confirmed**.
+  used with the permission of the Warmaster Rules Committee (WMRC). The MIT License covers the code only, not the game data.
   Do not add the book PDFs or artwork to this repository.

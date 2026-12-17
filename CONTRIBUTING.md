@@ -27,6 +27,8 @@
 - UI text lives in `apps/mobile/src/i18n` (`en.ts` is the source, `cs.ts` must have the same keys and placeholders; `pnpm test` checks it). Game data (unit names, rules) stays in English.
 - UI building blocks are in `apps/mobile/src/ui` and colours/fonts in `apps/mobile/src/theme.ts` (Parchment and Night palettes). Touch targets are at least 44 px.
 
-## Licence (TBD)
+## Licence
 
-Proposed: code under MIT or AGPL-3.0, data under the terms agreed with WMRC. To be decided before the first release.
+Code is licensed under the [MIT License](LICENSE); by contributing code you agree to license it under the same terms.
+Game data in `packages/data/packs` is used with the permission of the Warmaster Rules Committee (WMRC) and is not
+covered by the MIT License.
