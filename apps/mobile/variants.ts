@@ -26,6 +26,28 @@ const SETTINGS: Record<AppVariant, VariantSettings> = {
   production: { idSuffix: "", name: undefined, packIndexUrl: GITHUB_PAGES_INDEX },
 };
 
+/**
+ * Barvy a štítek ikony varianty (tools/brand, ikony v assets/brand/<varianta>/) a pruhu
+ * s upozorněním uvnitř appky. Produkce je bez štítku a bez pruhu.
+ */
+export const VARIANT_BRAND: Record<AppVariant, { background: string; label?: string }> = {
+  development: { background: "#2E5A7A", label: "DEV" },
+  staging: { background: "#C9731E", label: "STAGING" },
+  production: { background: "#F4ECDC" },
+};
+
+/** Cesty k ikonám varianty (relativně k apps/mobile), jak je čte Expo config. */
+export function variantIcons(variant: AppVariant) {
+  const dir = `./assets/brand/${variant}`;
+  return {
+    icon: `${dir}/icon.png`,
+    adaptiveForeground: `${dir}/adaptive-foreground.png`,
+    adaptiveBackground: VARIANT_BRAND[variant].background,
+    monochrome: "./assets/brand/monochrome.png",
+    favicon: `${dir}/favicon.png`,
+  };
+}
+
 export function parseVariant(value: string | undefined): AppVariant {
   if (value === undefined || value === "") return "production";
   if ((APP_VARIANTS as readonly string[]).includes(value)) return value as AppVariant;

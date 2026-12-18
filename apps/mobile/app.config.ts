@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { parseVariant, variantConfig } from "./variants.ts";
+import { parseVariant, variantConfig, variantIcons } from "./variants.ts";
 
 /**
  * Základ konfigurace je v app.json (produkce). Tady se podle APP_VARIANT doplní jméno, ID appky
@@ -12,12 +12,21 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const iosBundleId = config.ios?.bundleIdentifier;
   if (!androidPackage || !iosBundleId) throw new Error("app.json must set expo.android.package and expo.ios.bundleIdentifier");
   const v = variantConfig(variant, { name, androidPackage, iosBundleId }, process.env.PACK_INDEX_URL);
+  // Ikony podle varianty (motiv Prapor; zdroj a vykreslení v tools/brand). Ikona je nativní:
+  // změna se projeví až v novém buildu, OTA update ji nezmění.
+  const icons = variantIcons(variant);
   return {
     ...config,
     name: v.name,
     slug: config.slug ?? "warmaster-revolution-app",
-    android: { ...config.android, package: v.android.package },
-    ios: { ...config.ios, bundleIdentifier: v.ios.bundleIdentifier },
+    icon: icons.icon,
+    android: {
+      ...config.android,
+      package: v.android.package,
+      adaptiveIcon: { foregroundImage: icons.adaptiveForeground, backgroundColor: icons.adaptiveBackground, monochromeImage: icons.monochrome },
+    },
+    ios: { ...config.ios, bundleIdentifier: v.ios.bundleIdentifier, icon: icons.icon },
+    web: { ...config.web, favicon: icons.favicon },
     extra: { ...config.extra, ...v.extra },
   };
 };

@@ -34,3 +34,14 @@ test("PACK_INDEX_URL overrides the data address", () => {
 test("unknown variant is an error", () => {
   assert.throws(() => parseVariant("prod"));
 });
+
+test("every variant has its icon files", async () => {
+  const { existsSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { APP_VARIANTS, variantIcons } = await import("../variants.ts");
+  const root = join(import.meta.dirname, "..");
+  for (const v of APP_VARIANTS) {
+    const icons = variantIcons(v);
+    for (const f of [icons.icon, icons.adaptiveForeground, icons.monochrome, icons.favicon]) assert.ok(existsSync(join(root, f)), `${v}: ${f}`);
+  }
+});
