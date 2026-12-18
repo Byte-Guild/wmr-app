@@ -8,8 +8,10 @@ export type AppVariant = "development" | "staging" | "production";
 
 export const APP_VARIANTS: readonly AppVariant[] = ["development", "staging", "production"];
 
-/** Index datových balíčků na GitHub Pages (staging). Produkce se po koupi domény přesune na vlastní doménu. */
+/** Index datových balíčků na GitHub Pages (staging, z main). */
 const GITHUB_PAGES_INDEX = "https://byte-guild.github.io/wmr-app/data/index.json";
+/** Index datových balíčků produkce na vlastní doméně (Cloudflare Pages, workflow release.yml). */
+const PRODUCTION_INDEX = "https://wmr.byte-guild.com/data/index.json";
 
 interface VariantSettings {
   /** Připojí se k application ID / bundle ID produkce. */
@@ -23,7 +25,7 @@ interface VariantSettings {
 const SETTINGS: Record<AppVariant, VariantSettings> = {
   development: { idSuffix: ".dev", name: "WMR Dev", packIndexUrl: GITHUB_PAGES_INDEX },
   staging: { idSuffix: ".staging", name: "WMR Staging", packIndexUrl: GITHUB_PAGES_INDEX },
-  production: { idSuffix: "", name: undefined, packIndexUrl: GITHUB_PAGES_INDEX },
+  production: { idSuffix: "", name: undefined, packIndexUrl: PRODUCTION_INDEX },
 };
 
 /**

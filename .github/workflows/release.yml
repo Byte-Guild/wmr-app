@@ -7,7 +7,7 @@ name: Release (production)
 # publikuje web a datové balíčky na Cloudflare Pages (projekt wmr-app). Staging zůstává na GitHub Pages.
 # Environment "production" potřebuje secrets CLOUDFLARE_API_TOKEN (oprávnění Cloudflare Pages: Edit)
 # a CLOUDFLARE_ACCOUNT_ID, volitelně variables:
-#   PRODUCTION_URL  adresa produkčního webu, např. https://wmr-app.pages.dev (později vlastní doména)
+#   PRODUCTION_URL  adresa produkčního webu (výchozí https://wmr.byte-guild.com)
 #   PRODUCTION_OTA  "true" = poslat i Expo Update do kanálu production (pak i secret EXPO_TOKEN)
 # Popis prostředí: docs/environments.md.
 on:
@@ -55,9 +55,9 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: production
-      url: ${{ vars.PRODUCTION_URL || 'https://wmr-app.pages.dev' }}
+      url: ${{ vars.PRODUCTION_URL || 'https://wmr.byte-guild.com' }}
     env:
-      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://wmr-app.pages.dev' }}
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://wmr.byte-guild.com' }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
