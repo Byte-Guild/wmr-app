@@ -46,6 +46,8 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+          # Hlídání souborů v CI netřeba; bez toho akce varuje, že nesmí zvýšit limity inotify.
+          patch-watchers: false
       - run: pnpm install --frozen-lockfile
       - name: Publish update to channel staging
         working-directory: apps/mobile
