@@ -1,0 +1,117 @@
+name: Release (production)
+
+# Vydání do produkce. Spouští se vytvořením tagu vX.Y.Z, nejsnáz přes GitHub → Releases →
+# "Draft a new release" → nový tag vX.Y.Z z main → Publish. Verze v tagu musí odpovídat
+# expo.version v apps/mobile/app.json (zvyšuje se běžným PR).
+# Nasazení čeká na schválení v GitHub environmentu "production" (Required reviewers) a pak
+# publikuje web a datové balíčky na Cloudflare Pages (projekt wmr-app). Staging zůstává na GitHub Pages.
+# Environment "production" potřebuje secrets CLOUDFLARE_API_TOKEN (oprávnění Cloudflare Pages: Edit)
+# a CLOUDFLARE_ACCOUNT_ID, volitelně variables:
+#   PRODUCTION_URL  adresa produkčního webu (výchozí https://wmr.byte-guild.com)
+#   PRODUCTION_OTA  "true" = poslat i Expo Update do kanálu production (pak i secret EXPO_TOKEN)
+# Popis prostředí: docs/environments.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Tag matches app version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version=$(jq -r '.expo.version' apps/mobile/app.json)
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME neodpovídá verzi $version v apps/mobile/app.json."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME neukazuje na commit z main."
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile --filter "!@wmr/mobile"
+      - run: pnpm data:check
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL || 'https://wmr.byte-guild.com' }}
+    env:
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://wmr.byte-guild.com' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build packs
+        run: |
+          node packages/data/scripts/build.ts --check
+          node packages/data/scripts/build.ts --publish site/data
+      - run: pnpm install --frozen-lockfile
+      # Produkční web běží v kořeni domény (bez baseUrl) a čte data ze svého webu.
+      - name: Export web app
+        working-directory: apps/mobile
+        env:
+          APP_VARIANT: production
+        run: |
+          export EXPO_PUBLIC_BUILD="web ${GITHUB_REF_NAME} · ${GITHUB_SHA::7}"
+          export PACK_INDEX_URL="${PRODUCTION_URL%/}/data/index.json"
+          npx expo export --platform web --clear --output-dir ../../site-web
+      - name: Assemble site
+        run: |
+          cp -r site-web/. site/
+          test -f site/index.html
+          test -f site/data/index.json
+          test -f site/privacy.html
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Chybí secrets CLOUDFLARE_API_TOKEN nebo CLOUDFLARE_ACCOUNT_ID v environmentu production."
+            exit 1
+          fi
+          # Projekt se při prvním vydání založí sám (ruční založení v Cloudflare není potřeba).
+          if ! npx --yes wrangler@4 pages project list | grep -q "wmr-app"; then
+            npx --yes wrangler@4 pages project create wmr-app --production-branch main
+          fi
+          npx --yes wrangler@4 pages deploy site --project-name wmr-app --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-message "$GITHUB_REF_NAME"
+          echo "Produkce $GITHUB_REF_NAME nasazena: $PRODUCTION_URL" >> "$GITHUB_STEP_SUMMARY"
+      - uses: expo/expo-github-action@v9
+        if: ${{ vars.PRODUCTION_OTA == 'true' }}
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Expo Update to channel production
+        if: ${{ vars.PRODUCTION_OTA == 'true' }}
+        working-directory: apps/mobile
+        env:
+          APP_VARIANT: production
+        run: |
+          eas update --channel production --environment production --platform android \
+            --message "$GITHUB_REF_NAME" --non-interactive
+          echo "Expo Update $GITHUB_REF_NAME odeslán do kanálu production." >> "$GITHUB_STEP_SUMMARY"

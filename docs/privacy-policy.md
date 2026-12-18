@@ -1,8 +1,8 @@
 # Privacy policy – Warmaster Revolution App
 
-_Last updated: 2026-12-17_
+_Last updated: 2026-12-18_
 
-Published at https://byte-guild.github.io/wmr-app/privacy.html (source: `apps/mobile/public/privacy.html`;
+Published at https://wmr.byte-guild.com/privacy.html (source: `apps/mobile/public/privacy.html`;
 keep both files the same).
 
 Warmaster Revolution App is a free, open-source community helper for Warmaster Revolution players. It is not an
@@ -24,12 +24,13 @@ Google processes this data under its own privacy policy. Use of information rece
 the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy),
 including the Limited Use requirements.
 
-**Network use:** when you check for data updates, the app downloads public game-data files from GitHub Pages
-(`byte-guild.github.io`). GitHub may log technical request data (such as your IP address) under its own privacy
-policy. The app sends no personal information.
+**Network use:** when you check for data updates, the app downloads public game-data files from
+`wmr.byte-guild.com`, served by Cloudflare (test versions of the app use GitHub Pages, `byte-guild.github.io`).
+Cloudflare or GitHub may log technical request data (such as your IP address) under their own privacy policies. The
+app sends no personal information.
 
 **Children:** the app does not knowingly collect any data from anyone, including children.
 
-**Contact:** open an issue at https://github.com/Byte-Guild/wmr-app/issues.
+**Contact:** support@byte-guild.com, or open an issue at https://github.com/Byte-Guild/wmr-app/issues.
 
 Changes to this policy will be published here.

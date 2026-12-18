@@ -10,7 +10,7 @@ export const APP_VARIANT: AppVariant = extra.appVariant ?? "production";
  * Adresa index.json s datovými balíčky; podle varianty ji nastavuje app.config.ts (variants.ts).
  * Na GitHub Pages ji publikuje workflow .github/workflows/publish-data.yml.
  */
-export const PACK_INDEX_URL = extra.packIndexUrl ?? "https://byte-guild.github.io/wmr-app/data/index.json";
+export const PACK_INDEX_URL = extra.packIndexUrl ?? "https://wmr.byte-guild.com/data/index.json";
 
 /**
  * OAuth klient typu Web z Google Cloud projektu appky (Google Auth Platform → Clients).

@@ -1,8 +1,9 @@
 name: Publish web app and data packs
 
 # Publikuje na GitHub Pages (zdarma) dvě věci v jednom artefaktu:
-#   https://byte-guild.github.io/wmr-app/          webová verze aplikace (expo export -p web)
-#   https://byte-guild.github.io/wmr-app/data/     index.json + datové balíčky, které si appka stahuje
+#   https://byte-guild.github.io/wmr-app/          staging webové verze aplikace (expo export -p web)
+#   https://byte-guild.github.io/wmr-app/data/     index.json + datové balíčky pro staging a vývoj
+# Produkce (https://wmr.byte-guild.com) se nasazuje jen workflow release.yml. Popis: docs/environments.md.
 # Spouští se po pushi do main, který mění aplikaci nebo data, nebo ručně:
 # Actions → "Publish web app and data packs" → Run workflow (větev main).
 # Jednorázově: Settings → Pages → Source = "GitHub Actions".
@@ -47,13 +48,15 @@ jobs:
       # (app.json v repu zůstává bez něj, aby lokální `expo start --web` fungoval jako dřív).
       - name: Export web app
         working-directory: apps/mobile
+        env:
+          APP_VARIANT: staging
         # Číslo buildu webu = číslo běhu workflow + krátký commit; appka ho ukáže v Nastavení → O aplikaci.
         run: |
           export EXPO_PUBLIC_BUILD="web ${GITHUB_RUN_NUMBER} · ${GITHUB_SHA::7}"
           base="/${GITHUB_REPOSITORY#*/}"
           jq --arg base "$base" '.expo.experiments.baseUrl = $base' app.json > app.json.tmp
           mv app.json.tmp app.json
-          npx expo export --platform web --output-dir ../../site-web
+          npx expo export --platform web --clear --output-dir ../../site-web
       - name: Assemble site
         run: |
           cp -r site-web/. site/

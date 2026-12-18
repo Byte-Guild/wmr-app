@@ -14,7 +14,7 @@ import { appVersionLabel, buildInfoText } from "../buildInfo.ts";
 import { Accordion } from "../ui/rules.tsx";
 import { Badge, BigHeader, Body, Button, Card, Field, Row, Screen, SectionTitle, Segmented, Sheet, Txt } from "../ui/kit.tsx";
 
-const PRIVACY_URL = "https://byte-guild.github.io/wmr-app/privacy.html";
+const PRIVACY_URL = "https://wmr.byte-guild.com/privacy.html";
 
 
 // Názvy jazyků vždy v daném jazyce, aby je člověk našel i v cizím rozhraní.

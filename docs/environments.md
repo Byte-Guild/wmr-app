@@ -3,7 +3,7 @@
 | | Development | Staging | Production |
 |---|---|---|---|
 | Code | branches and PRs | `main` | release tag `vX.Y.Z` (planned) |
-| Web + data | local `expo start --web` | https://byte-guild.github.io/wmr-app/ (GitHub Pages) | own domain on Cloudflare Pages (planned, after the domain byte-guild.com is bought) |
+| Web + data | local `expo start --web` | https://byte-guild.github.io/wmr-app/ (GitHub Pages) | https://wmr.byte-guild.com/ (Cloudflare Pages, workflow Release) |
 | Android app | "WMR Dev", `com.byte_guild.wmrapp.dev` | "WMR Staging", `com.byte_guild.wmrapp.staging` | "Warmaster Revolution App", `com.byte_guild.wmrapp` |
 | EAS profile / update channel | `development` | `staging` (updates on every merge to `main`) | `preview` (APK), `production` (AAB for Google Play) |
 
@@ -48,10 +48,29 @@ details are under Settings → About in every variant.
 native part: after a change to native dependencies or `app.json`, build `staging` again. The free Expo plan includes
 15 Android builds a month and 1,000 monthly active users for updates.
 
-## Next steps (planned)
+## Release to production
 
-1. A "Release" workflow with the GitHub environment `production` (approval required): tag `vX.Y.Z`, deploy web and
-   data to Cloudflare Pages on the own domain, then an update to the channel `production` or a production build for
-   Google Play. Needs the domain byte-guild.com and a Cloudflare account.
-2. Then the web on GitHub Pages becomes staging only (`APP_VARIANT=staging` in `publish-data.yml`) and the production
-   app reads data from the own domain (`variants.ts`).
+1. Raise `expo.version` in `apps/mobile/app.json` in a normal PR and merge it.
+2. GitHub → Releases → *Draft a new release* → new tag `vX.Y.Z` (same version) on `main` → *Publish release*.
+3. The workflow **Release (production)** (`.github/workflows/release.yml`) checks the tag, the version and the tests,
+   then waits for approval in the GitHub environment `production`.
+4. After approval it builds the web app and the data packs and deploys them to Cloudflare Pages (project `wmr-app`,
+   https://wmr.byte-guild.com). With the repository variable `PRODUCTION_OTA=true` it also sends an Expo Update
+   to the channel `production`.
+5. A production build for Google Play stays manual: `npx eas-cli build -p android --profile production`.
+
+One-time setup:
+- Cloudflare: account and an API token with *Cloudflare Pages: Edit*. The first release creates the Pages project
+  `wmr-app`; then add the custom domain `wmr.byte-guild.com` to it.
+- GitHub: environment `production` with *Required reviewers* and deployment tags `v*`; secrets
+  `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; optional variables `PRODUCTION_URL`, `PRODUCTION_OTA`
+  (then also `EXPO_TOKEN` in the environment).
+
+## Domain byte-guild.com
+
+- DNS on Cloudflare. `wmr.byte-guild.com` is a custom domain of the Cloudflare Pages project `wmr-app`.
+- Email Routing forwards `support@byte-guild.com` (privacy policy, Google Play, Google consent screen).
+- The domain is verified in Google Search Console (needed for the Google consent screen branding) and on the GitHub
+  organization.
+- The production app variant reads data from `https://wmr.byte-guild.com/data/index.json` (`variants.ts`); staging
+  and development read from GitHub Pages.
