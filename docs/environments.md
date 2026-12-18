@@ -60,7 +60,8 @@ native part: after a change to native dependencies or `app.json`, build `staging
 5. A production build for Google Play stays manual: `npx eas-cli build -p android --profile production`.
 
 One-time setup:
-- Cloudflare: account, Pages project `wmr-app` (Direct Upload), API token with *Cloudflare Pages: Edit*.
+- Cloudflare: account and an API token with *Cloudflare Pages: Edit*. The first release creates the Pages project
+  `wmr-app`; then add the custom domain `wmr.byte-guild.com` to it.
 - GitHub: environment `production` with *Required reviewers* and deployment tags `v*`; secrets
   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; optional variables `PRODUCTION_URL`, `PRODUCTION_OTA`
   (then also `EXPO_TOKEN` in the environment).

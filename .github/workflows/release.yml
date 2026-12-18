@@ -94,6 +94,10 @@ jobs:
             echo "::error::Chybí secrets CLOUDFLARE_API_TOKEN nebo CLOUDFLARE_ACCOUNT_ID v environmentu production."
             exit 1
           fi
+          # Projekt se při prvním vydání založí sám (ruční založení v Cloudflare není potřeba).
+          if ! npx --yes wrangler@4 pages project list | grep -q "wmr-app"; then
+            npx --yes wrangler@4 pages project create wmr-app --production-branch main
+          fi
           npx --yes wrangler@4 pages deploy site --project-name wmr-app --branch main \
             --commit-hash "$GITHUB_SHA" --commit-message "$GITHUB_REF_NAME"
           echo "Produkce $GITHUB_REF_NAME nasazena: $PRODUCTION_URL" >> "$GITHUB_STEP_SUMMARY"
