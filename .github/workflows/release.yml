@@ -106,6 +106,8 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
+          # Hlídání souborů v CI netřeba; bez toho akce varuje, že nesmí zvýšit limity inotify.
+          patch-watchers: false
       - name: Expo Update to channel production
         if: ${{ vars.PRODUCTION_OTA == 'true' }}
         working-directory: apps/mobile
