@@ -26,7 +26,7 @@ export interface AppSettings {
 }
 
 const KEY = "wmr.settings.v1";
-// Výchozí jazyk je vždy angličtina (rozhodl Petr); čeština a "podle systému" jsou volitelné.
+// Výchozí jazyk je vždy angličtina (rozhodl HrochVeliky); čeština a "podle systému" jsou volitelné.
 const DEFAULTS: AppSettings = { language: "en", theme: "parchment", rulesLanguage: "en", armiesLanguage: "en", armyOrder: "book", armyView: "cards" };
 const langCode = (v: unknown) => (typeof v === "string" && /^[a-z]{2,3}(-[A-Za-z0-9]+)?$/.test(v) ? v : "en");
 

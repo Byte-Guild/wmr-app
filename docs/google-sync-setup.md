@@ -5,7 +5,7 @@ na Google Disku uživatele (scope `drive.appdata`, Google ho řadí mezi necitli
 web používá Google Identity Services (token model), Android `react-native-nitro-google-signin`, Disk se volá
 přes REST API v3 (`packages/core/src/drive.ts`). Bez zapnuté synchronizace appka s Googlem nekomunikuje.
 
-## Google Cloud projekt (jednorázově, Petr)
+## Google Cloud projekt (jednorázově, HrochVeliky)
 
 Projekt „Warmaster Revolution App“ v [Google Cloud Console](https://console.cloud.google.com/):
 
