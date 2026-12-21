@@ -319,7 +319,7 @@ export const cs: Record<MessageKey, Message> = {
   "settings.backupShow": "Zobrazit jako text",
   "analytics.title": "Měření používání",
   "analytics.askTitle": "Pomůžeš nám appku zlepšit?",
-  "analytics.askText": "Za appkou nestojí žádný EvilCorp™, jen malý vývojář, kterého zajímá, co se ti v ní hodí a co ne. Proto bychom rádi měřili, co používáš a jaké armády, jednotky a předměty stavíš. Data zpracuje Google Analytics. Názvy armád ani tvůj e-mail neposíláme. Volbu můžeš kdykoli změnit v Nastavení.",
+  "analytics.askText": "EvilCorp™ by se neptal. My jsme malý vývojář, a tak se ptáme. Rádi bychom měřili, co v appce používáš a jaké armády, jednotky a předměty stavíš. Data zpracuje Google Analytics. Názvy armád ani tvůj e-mail neposíláme. Volbu můžeš kdykoli změnit v Nastavení.",
   "analytics.allow": "Povolit",
   "analytics.deny": "Nepovolit",
   "analytics.privacy": "Zásady ochrany soukromí",

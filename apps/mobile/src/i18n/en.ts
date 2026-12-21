@@ -318,7 +318,7 @@ export const en = {
   "settings.backupShow": "Show as text",
   "analytics.title": "Usage analytics",
   "analytics.askTitle": "Will you help us improve the app?",
-  "analytics.askText": "There's no EvilCorp™ behind this app, just a small developer who wants to know what works for you and what doesn't. That's why we'd like to measure what you use and which armies, units and items you build. Google Analytics processes the data. We never send army names or your email. You can change your choice any time in Settings.",
+  "analytics.askText": "EvilCorp™ wouldn't ask. We're a small developer, so we do. We'd like to measure what you use in the app and which armies, units and items you build. Google Analytics processes the data. We never send army names or your email. You can change your choice any time in Settings.",
   "analytics.allow": "Allow",
   "analytics.deny": "Don't allow",
   "analytics.privacy": "Privacy policy",
