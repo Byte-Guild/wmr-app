@@ -1,12 +1,15 @@
 import { useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
 import { encodeArmy, packRef } from "@wmr/core";
+import { track } from "../analytics/index.tsx";
+import { armyParams } from "../analytics/events.ts";
 import { useNav } from "../nav.tsx";
 import { useSettings } from "../settings.tsx";
 import { pickBackupFile } from "../backupFile.ts";
 import { armyView, runImport, useAppData } from "../state.tsx";
 import type { SavedArmy } from "../storage.ts";
 import { ArmyEmblem } from "../ui/ArmyEmblem.tsx";
+import { ConsentCard } from "../ui/ConsentCard.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { SyncIcon } from "../ui/SyncIcon.tsx";
 import { Badge, BigHeader, Body, Button, Card, Field, IconButton, Row, Screen, Sheet, Txt } from "../ui/kit.tsx";
@@ -49,6 +52,7 @@ export function ArmiesScreen() {
     <Screen>
       <BigHeader title={t("armies.title")} kicker={`${t("app.title")} · ${t("app.tagline")}`} right={<IconButton icon="import" label={t("armies.import")} onPress={() => setImportOpen(true)} color={colors.onBar} />} />
       <Body bottom={110}>
+        <ConsentCard />
         {app.armies.length > 3 && <Field value={query} onChange={setQuery} placeholder={t("armies.search")} search />}
         {app.loaded && app.armies.length === 0 && (
           <Card style={{ gap: 12, alignItems: "center", paddingVertical: 24 }}>
@@ -145,7 +149,10 @@ export function ArmiesScreen() {
           label={t("armies.share")}
           icon="share"
           onPress={() => {
-            if (menu) Share.share({ message: encodeArmy(menu.list) }).catch(() => {});
+            if (menu) {
+              track("army_shared", { ...armyParams(menu.list), content: "code", method: "share" });
+              Share.share({ message: encodeArmy(menu.list) }).catch(() => {});
+            }
             setMenu(null);
           }}
         />

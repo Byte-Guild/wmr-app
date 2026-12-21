@@ -1,21 +1,20 @@
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { BUNDLED_ARMIES, BUNDLED_RULES } from "@wmr/data";
 import type { DataPack, PackType } from "@wmr/data";
 import { packLanguageNames, packLanguages, packRef } from "@wmr/core";
+import { ANALYTICS_AVAILABLE, track, useConsent } from "../analytics/index.tsx";
 import { copyText, TextBox } from "../army/Export.tsx";
 import { useSettings } from "../settings.tsx";
 import type { AppSettings } from "../settings.tsx";
 import { pickBackupFile, saveBackupFile } from "../backupFile.ts";
 import { runImport, useAppData } from "../state.tsx";
 import { backupFileName, backupText } from "../storage.ts";
+import { PrivacyLink } from "../ui/ConsentCard.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { appVersionLabel, buildInfoText } from "../buildInfo.ts";
 import { Accordion } from "../ui/rules.tsx";
 import { Badge, BigHeader, Body, Button, Card, Field, Row, Screen, SectionTitle, Segmented, Sheet, Txt } from "../ui/kit.tsx";
-
-const PRIVACY_URL = "https://wmr.byte-guild.com/privacy.html";
-
 
 // Názvy jazyků vždy v daném jazyce, aby je člověk našel i v cizím rozhraní.
 const LANGUAGE_LABEL: Partial<Record<AppSettings["language"], string>> = { en: "English", cs: "Čeština" };
@@ -26,13 +25,18 @@ const BUNDLED_REFS = new Set([packRef(BUNDLED_RULES), packRef(BUNDLED_ARMIES)]);
 export function SettingsScreen() {
   const { t, settings, setSettings, colors, formatDateTime } = useSettings();
   const app = useAppData();
+  const { consent, measuring, choose } = useConsent();
   const { packs } = app;
   const [packText, setPackText] = useState("");
   const [backup, setBackup] = useState("");
   const [buildInfo, setBuildInfo] = useState("");
   const saveFile = () =>
     saveBackupFile(backupFileName(), backupText(app.armies, appVersionLabel()), t("settings.backupShareTitle")).then(
-      (ok) => (ok ? app.markBackedUp() : app.notify(t("settings.backupNoShare"))),
+      (ok) => {
+        if (!ok) return app.notify(t("settings.backupNoShare"));
+        track("backup_saved", { method: "file" });
+        app.markBackedUp();
+      },
       () => app.notify(t("settings.backupFailed")),
     );
   const [connecting, setConnecting] = useState(false);
@@ -41,13 +45,20 @@ export function SettingsScreen() {
     setConnecting(true);
     app.sync
       .connect()
-      .then((ok) => ok && app.notify(t("sync.connected")))
+      .then((ok) => {
+        if (!ok) return;
+        track("sync_enabled", {});
+        app.notify(t("sync.connected"));
+      })
       .finally(() => setConnecting(false));
   };
   const disconnectSync = (deleteRemote: boolean) => {
     setDisconnectOpen(false);
     app.sync.disconnect(deleteRemote).then(
-      () => app.notify(deleteRemote ? t("sync.disconnectedDeleted") : t("sync.disconnected")),
+      () => {
+        track("sync_disabled", { delete_remote: deleteRemote });
+        app.notify(deleteRemote ? t("sync.disconnectedDeleted") : t("sync.disconnected"));
+      },
       () => app.notify(t("sync.disconnectFailed")),
     );
   };
@@ -245,6 +256,7 @@ export function SettingsScreen() {
               <Row>
                 <Button label={t("share.copy")} icon="copy" onPress={() => {
                     copyText(backup, app.notify, t);
+                    track("backup_saved", { method: "text" });
                     app.markBackedUp();
                   }} style={{ flex: 1 }} />
                 <Button label={t("common.close")} onPress={() => setBackup("")} style={{ flex: 1 }} />
@@ -265,9 +277,7 @@ export function SettingsScreen() {
             <>
               <Txt v="muted">{t("sync.offHint")}</Txt>
               <Button label={t("sync.connect")} icon="cloud" variant="primary" disabled={connecting} onPress={connectSync} />
-              <Txt v="muted" accessibilityRole="link" style={{ fontSize: 13, textDecorationLine: "underline" }} onPress={() => Linking.openURL(PRIVACY_URL)}>
-                {t("sync.privacy")}
-              </Txt>
+              <PrivacyLink label={t("sync.privacy")} />
             </>
           ) : (
             <>
@@ -304,6 +314,25 @@ export function SettingsScreen() {
             />
           ))}
         </Sheet>
+
+        {ANALYTICS_AVAILABLE && (
+          <>
+            <SectionTitle title={t("analytics.title")} />
+            <Card style={{ gap: 10 }}>
+              <Txt v="muted">{t("analytics.hint")}</Txt>
+              <Segmented<"deny" | "allow">
+                options={[
+                  { value: "deny", label: t("analytics.deny") },
+                  { value: "allow", label: t("analytics.allow") },
+                ]}
+                value={measuring ? "allow" : "deny"}
+                onChange={(v) => choose(v === "allow")}
+              />
+              {consent && consent.granted === measuring && <Txt v="muted">{t(measuring ? "analytics.allowedAt" : "analytics.deniedAt", { date: formatDateTime(consent.at) })}</Txt>}
+              <PrivacyLink label={t("analytics.privacy")} />
+            </Card>
+          </>
+        )}
 
         <SectionTitle title={t("settings.about")} />
         <Card>

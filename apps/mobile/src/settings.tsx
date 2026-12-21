@@ -7,6 +7,7 @@ import { LANGUAGES } from "./i18n/types.ts";
 import { languageFromLocale, translate } from "./i18n/translate.ts";
 import type { Params } from "./i18n/translate.ts";
 import type { MessageKey } from "./i18n/en.ts";
+import { track } from "./analytics/index.tsx";
 import { PALETTES } from "./theme.ts";
 import type { Palette } from "./theme.ts";
 
@@ -73,6 +74,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setSettings = useCallback((patch: Partial<AppSettings>) => {
+    for (const [setting, value] of Object.entries(patch)) track("setting_changed", { setting, value });
     setState((s) => {
       const next = { ...s, ...patch };
       AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { packRef } from "@wmr/core";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
@@ -8,9 +9,12 @@ import { Cinzel_700Bold } from "@expo-google-fonts/cinzel/700Bold";
 import { AlegreyaSans_400Regular } from "@expo-google-fonts/alegreya-sans/400Regular";
 import { AlegreyaSans_500Medium } from "@expo-google-fonts/alegreya-sans/500Medium";
 import { AlegreyaSans_700Bold } from "@expo-google-fonts/alegreya-sans/700Bold";
+import { ConsentProvider, setUserProperties, track, useConsent } from "./analytics/index.tsx";
+import { armiesBucket, armyLeft, screenParams } from "./analytics/events.ts";
+import type { ArmySnapshot } from "./analytics/events.ts";
 import { NavProvider, useNav } from "./nav.tsx";
 import { SettingsProvider, useSettings } from "./settings.tsx";
-import { AppDataProvider, useAppData } from "./state.tsx";
+import { AppDataProvider, armyView, useAppData } from "./state.tsx";
 import { AddUnitScreen } from "./screens/AddUnitScreen.tsx";
 import { ArmiesScreen } from "./screens/ArmiesScreen.tsx";
 import { ArmyScreen } from "./screens/ArmyScreen.tsx";
@@ -24,7 +28,55 @@ function editedArmy(route: ReturnType<typeof useNav>["route"]): string | null {
   return route.name === "army" || route.name === "addUnit" ? route.id : null;
 }
 
+/** Měření: otevřené obrazovky, výsledek úprav armády a nastavení uživatele. */
+function useMeasuring() {
+  const { route } = useNav();
+  const app = useAppData();
+  const { settings, lang } = useSettings();
+  const { measuring } = useConsent();
+  const rules = packRef(app.packs.active.rules);
+  const armies = packRef(app.packs.active.armies);
+
+  // Aktuální obrazovka se pošle i hned po udělení souhlasu.
+  useEffect(() => {
+    track("screen_view", screenParams(route, { rules, armies }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, measuring]);
+
+  // Stav armády při otevření a při odchodu (detail ↔ přidání jednotky je pořád jedna úprava).
+  const army = editedArmy(route);
+  const appRef = useRef(app);
+  appRef.current = app;
+  useEffect(() => {
+    if (army === null || !app.loaded) return;
+    const snapshot = (): ArmySnapshot | null => {
+      const saved = appRef.current.armies.find((a) => a.id === army);
+      return saved ? armyView(saved.list, appRef.current.packs) : null;
+    };
+    const opened = snapshot();
+    return () => {
+      const left = snapshot();
+      if (opened && left) for (const e of armyLeft(opened, left)) track(e.name, e.params);
+    };
+  }, [army, app.loaded]);
+
+  useEffect(() => {
+    if (!app.loaded) return;
+    setUserProperties({
+      app_language: lang,
+      rules_language: settings.rulesLanguage,
+      armies_language: settings.armiesLanguage,
+      theme: settings.theme,
+      army_view: settings.armyView,
+      army_order: settings.armyOrder,
+      sync: app.sync.enabled ? "on" : "off",
+      armies_count: armiesBucket(app.armies.length),
+    });
+  }, [app.loaded, app.armies.length, app.sync.enabled, settings, lang]);
+}
+
 function Router() {
+  useMeasuring();
   const { route } = useNav();
   const { flush } = useAppData().sync;
   // Odchod z armády (zpět do seznamu, jiná záložka, jiná armáda): neodeslané změny poslat na
@@ -77,7 +129,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SettingsProvider>
-        <Root />
+        <ConsentProvider>
+          <Root />
+        </ConsentProvider>
       </SettingsProvider>
     </SafeAreaProvider>
   );
