@@ -178,6 +178,8 @@ test("web: the Google script is added only by start, stop disables it and delete
   assert.deepEqual(scripts.map((s) => s.src), ["https://www.googletagmanager.com/gtag/js?id=G-TEST"]);
   const commands = (g.dataLayer as unknown as ArrayLike<unknown>[]).map((a) => Array.from(a));
   assert.deepEqual(commands.map((c) => c[0]), ["consent", "js", "config", "event"]);
+  b.event("screen_view", { screen_name: "library" });
+  assert.deepEqual(Array.from((g.dataLayer as unknown as ArrayLike<unknown>[])[4]!), ["set", "page_title", "library"]);
   const config = commands[2]![2] as Record<string, unknown>;
   assert.equal(config.send_page_view, false);
   assert.equal(config.allow_google_signals, false);

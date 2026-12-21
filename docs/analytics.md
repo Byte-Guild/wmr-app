@@ -63,6 +63,9 @@ Events about an army carry `army_id`, `army_size` and `pack`.
 | `packs_checked`, `pack_installed`, `pack_activated` | data packs | `available`; `pack` |
 | `setting_changed` | a setting changed | `setting`, `value` |
 
+On the web, `screen_view` also sets `page_title` to the screen name, because GA4 reports take the screen name from the
+page title there ("Page title and screen name").
+
 User properties: `app_language`, `rules_language`, `armies_language`, `theme`, `army_view`, `army_order`, `sync`,
 `armies_count` (range only).
 
@@ -75,7 +78,8 @@ User properties: `app_language`, `rules_language`, `armies_language`, `theme`, `
    native Firebase plugins; a test checks that the file matches the package.
 4. Make a new Android build. An Expo update is not enough, the native part changes.
 5. In Google Analytics → Admin:
-   - Data collection and modification → Data retention: event data 14 months (the privacy policy promises this limit),
+   - Data collection and modification → Data retention: event and user data 14 months, *Reset user data on new activity* off (the
+     privacy policy promises deletion after 14 months at the latest),
    - Data streams → web → Enhanced measurement: off (the app sends its own `screen_view`, and moving between screens
      would be counted as page views),
    - Data collection: Google Signals off,

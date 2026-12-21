@@ -44,7 +44,12 @@ export function webBackend(measurementId: string): AnalyticsBackend {
       s.async = true;
       document.head.appendChild(s);
     },
-    event: (name, params) => gtag("event", name, gaParams(params)),
+    event(name, params) {
+      // Přehledy GA4 berou na webu název obrazovky z titulku stránky, a ten je v appce pořád stejný.
+      // Nastavený titulek platí i pro další události, takže je vidět, na které obrazovce vznikly.
+      if (typeof params.screen_name === "string") gtag("set", "page_title", params.screen_name);
+      gtag("event", name, gaParams(params));
+    },
     userProperties: (props) => gtag("set", "user_properties", gaUserProperties(props)),
     stop() {
       w[disabled] = true;
