@@ -37,7 +37,7 @@ Tomb Kings Experimental Rework, Kingdoms of Ind v2.1, Weihnachtsmann). Oficiáln
 `packs/armies-experimental/patches/<armáda>.json`, nové armády jsou v `armies/`. Stránky na webu nemají čísla stran,
 proto mají experimentální pravidla stranu vynechanou a kouzla/armády stranu 0 (appka ji neukazuje).
 
-Rozhodnuto (Petr, 2026-12-07):
+Rozhodnuto (HrochVeliky, 2026-12-07):
 
 1. **Seaguard a Pestigors** jsou vylepšení stávajících jednotek (Spearmen, Bestigors) za uvedený příplatek: Seaguard = 60 + 25 = 85 b. (1 na 1000 b., počítá se do minima Spearmen), Pestigors = 80 + 35 = 115 b. (1 na 1000 b., sdílí limit Bestigors).
 2. **Dwarf Clansmen nahrazují Warriors jako povinnou jednotku**: Clansmen min 2 na 1000 b., Warriors minimum nemají. Jedna jednotka Handgunners na 1000 b. se započítává do minima Clansmen (přeneseno z pravidla pro Warriors, potvrzeno).
