@@ -1,16 +1,29 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { APP_VARIANT } from "../config.ts";
+import { Platform } from "react-native";
+import { APP_VARIANT, GA_MEASUREMENT_ID } from "../config.ts";
 import { CONSENT_KEY, CONSENT_VERSION, mayMeasure, parseConsent, shouldAsk } from "./consent.ts";
 import type { Consent } from "./consent.ts";
+import { lazyBackend } from "./ga.ts";
 import { consoleBackend, createTracker } from "./tracker.ts";
+import type { AnalyticsBackend } from "./tracker.ts";
 
 /**
- * Měření používání (docs/analytics.md). Zatím nikam neodesílá: vývoj a staging jen vypisují
- * události do konzole, v produkci je měření vypnuté a appka se na souhlas neptá.
+ * Měření používání (docs/analytics.md). Vývoj události jen vypisuje do konzole. Varianta s nastavenou
+ * Google Analytics (variants.ts) je po souhlasu odesílá; ostatní neměří a na souhlas se neptají.
+ * iOS zatím projekt Firebase nemá.
  */
-const backend = APP_VARIANT === "production" ? null : consoleBackend();
+function createBackend(): AnalyticsBackend | null {
+  if (APP_VARIANT === "development") return consoleBackend();
+  const id = GA_MEASUREMENT_ID;
+  if (!id) return null;
+  if (Platform.OS === "web") return lazyBackend(() => (require("./gaWeb.ts") as typeof import("./gaWeb.ts")).webBackend(id));
+  if (Platform.OS === "android") return lazyBackend(() => (require("./gaNative.ts") as typeof import("./gaNative.ts")).nativeBackend());
+  return null;
+}
+
+const backend = createBackend();
 export const ANALYTICS_AVAILABLE = backend !== null;
 
 const tracker = createTracker(backend);
@@ -38,7 +51,7 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
       .catch(() => null)
       .then((raw) => {
         const c = parseConsent(raw);
-        tracker.setAllowed(mayMeasure(c, new Date()));
+        tracker.setAllowed(mayMeasure(c, new Date()), c?.granted);
         setConsent(c);
         setLoaded(true);
       });

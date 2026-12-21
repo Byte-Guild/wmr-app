@@ -7,7 +7,7 @@ import type { Route } from "../nav.tsx";
  * Limity GA4: název události i údaje 40 znaků, hodnota 100 znaků, 25 údajů na událost.
  */
 export interface Events {
-  screen_view: { screen_name: string; item_id?: string };
+  screen_view: { screen_name: string; content_id?: string };
   army_created: ArmyParams & { method: "new" | "copy" };
   army_imported: { method: "import"; added: number; updated: number; invalid: number };
   army_deleted: ArmyParams;
@@ -65,8 +65,8 @@ export const armyParams = (l: ArmyList): ArmyParams => ({ army_id: safeId(l.army
 
 /** Údaje obrazovky; id armády v zařízení se neposílá. */
 export function screenParams(route: Route, packs: { rules: string; armies: string }): Events["screen_view"] {
-  if (route.name === "libraryArmy") return { screen_name: route.name, item_id: safeId(route.armyId, packs.armies) };
-  if (route.name === "gameTable") return { screen_name: route.name, item_id: safeId(route.id, packs.rules) };
+  if (route.name === "libraryArmy") return { screen_name: route.name, content_id: safeId(route.armyId, packs.armies) };
+  if (route.name === "gameTable") return { screen_name: route.name, content_id: safeId(route.id, packs.rules) };
   return { screen_name: route.name };
 }
 

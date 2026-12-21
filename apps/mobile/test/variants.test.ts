@@ -45,3 +45,19 @@ test("every variant has its icon files", async () => {
     for (const f of [icons.icon, icons.adaptiveForeground, icons.monochrome, icons.favicon]) assert.ok(existsSync(join(root, f)), `${v}: ${f}`);
   }
 });
+
+test("analytics: the Firebase file belongs to the variant's package, production is still off", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const { APP_VARIANTS } = await import("../variants.ts");
+  for (const variant of APP_VARIANTS) {
+    const v = variantConfig(variant, base);
+    assert.equal(!!v.googleServicesFile, !!v.extra.measurementId);
+    if (!v.googleServicesFile) continue;
+    const file = JSON.parse(readFileSync(join(import.meta.dirname, "..", v.googleServicesFile), "utf8")) as { client: { client_info: { android_client_info: { package_name: string } } }[] };
+    assert.ok(file.client.some((c) => c.client_info.android_client_info.package_name === v.android.package), variant);
+    assert.match(v.extra.measurementId!, /^G-[A-Z0-9]+$/);
+  }
+  assert.equal(variantConfig("development", base).extra.measurementId, undefined);
+  assert.equal(variantConfig("production", base).extra.measurementId, undefined);
+});

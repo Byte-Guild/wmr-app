@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1080749523986",
+    "project_id": "wmr-app-staging",
+    "storage_bucket": "wmr-app-staging.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080749523986:android:2676d284a49e7118ee84cb",
+        "android_client_info": {
+          "package_name": "com.byte_guild.wmrapp.staging"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3Ul2FLyhivbXttMoOw98yHJboqdu47nM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

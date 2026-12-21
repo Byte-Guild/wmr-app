@@ -4,6 +4,7 @@
 |---|---|---|---|
 | Code | branches and PRs | `main` | release tag `vX.Y.Z` (planned) |
 | Web + data | local `expo start --web` | https://byte-guild.github.io/wmr-app/ (GitHub Pages) | https://wmr.byte-guild.com/ (Cloudflare Pages, workflow Release) |
+| Usage analytics | console only | Google Analytics, project `wmr-app-staging` | off for now (see `docs/analytics.md`) |
 | Android app | "WMR Dev", `com.byte_guild.wmrapp.dev` | "WMR Staging", `com.byte_guild.wmrapp.staging` | "Warmaster Revolution App", `com.byte_guild.wmrapp` |
 | EAS profile / update channel | `development` | `staging` (updates on every merge to `main`) | `preview` (APK), `production` (AAB for Google Play) |
 

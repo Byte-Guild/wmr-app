@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import type { AppVariant } from "../variants.ts";
 
-const extra = (Constants.expoConfig?.extra ?? {}) as { appVariant?: AppVariant; packIndexUrl?: string };
+const extra = (Constants.expoConfig?.extra ?? {}) as { appVariant?: AppVariant; packIndexUrl?: string; privacyUrl?: string; measurementId?: string };
 
 /** Varianta appky (prostředí), kterou nastavil app.config.ts podle APP_VARIANT. */
 export const APP_VARIANT: AppVariant = extra.appVariant ?? "production";
@@ -13,7 +13,10 @@ export const APP_VARIANT: AppVariant = extra.appVariant ?? "production";
 export const PACK_INDEX_URL = extra.packIndexUrl ?? "https://wmr.byte-guild.com/data/index.json";
 
 /** Zásady ochrany soukromí (zdroj: public/privacy.html a docs/privacy-policy.md). */
-export const PRIVACY_URL = "https://wmr.byte-guild.com/privacy.html";
+export const PRIVACY_URL = extra.privacyUrl ?? "https://wmr.byte-guild.com/privacy.html";
+
+/** ID webového streamu Google Analytics; undefined = varianta analytiku nemá. */
+export const GA_MEASUREMENT_ID = extra.measurementId;
 
 /**
  * OAuth klient typu Web z Google Cloud projektu appky (Google Auth Platform → Clients).

@@ -1,6 +1,6 @@
 import type { EventName, EventParams, Events } from "./events.ts";
 
-/** Kam se měření posílá. GA4 bude další implementace; obrazovky o ní nevědí. */
+/** Kam se měření posílá (konzole, nebo Google Analytics v ga*.ts); obrazovky o tom nevědí. */
 export interface AnalyticsBackend {
   /** Zapnout sběr (jen po souhlasu). */
   start: () => void;
@@ -48,8 +48,11 @@ export function createTracker(backend: AnalyticsBackend | null) {
       props = { ...props, ...next };
       if (backend && allowed && Object.keys(changed).length) safely(() => backend.userProperties(changed));
     },
-    /** Nastaví platnou volbu uživatele (po načtení a po každé změně). */
-    setAllowed(next: boolean): void {
+    /**
+     * Nastaví platnou volbu uživatele (po načtení a po každé změně). `measuredBefore` = dřív se měřilo,
+     * ale souhlas už neplatí: nativní sběr zůstává zapnutý i po restartu appky, takže se musí vypnout.
+     */
+    setAllowed(next: boolean, measuredBefore = false): void {
       const before = allowed;
       allowed = next;
       const waiting = queue;
@@ -59,7 +62,7 @@ export function createTracker(backend: AnalyticsBackend | null) {
         safely(() => backend.start());
         if (Object.keys(props).length) safely(() => backend.userProperties(props));
         waiting.forEach(safely);
-      } else if (before) {
+      } else if (before || measuredBefore) {
         safely(() => backend.stop());
       }
     },

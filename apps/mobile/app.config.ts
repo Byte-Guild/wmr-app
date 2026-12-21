@@ -15,6 +15,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Ikony podle varianty (motiv Prapor; zdroj a vykreslení v tools/brand). Ikona je nativní:
   // změna se projeví až v novém buildu, OTA update ji nezmění.
   const icons = variantIcons(variant);
+  // Nativní Firebase potřebuje google-services.json pro přesné ID appky; bez něj by build spadl.
+  const firebase = v.googleServicesFile ? ["@react-native-firebase/app", "@react-native-firebase/analytics"] : [];
   return {
     ...config,
     name: v.name,
@@ -23,9 +25,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: v.android.package,
+      ...(v.googleServicesFile ? { googleServicesFile: v.googleServicesFile } : {}),
       adaptiveIcon: { foregroundImage: icons.adaptiveForeground, backgroundColor: icons.adaptiveBackground, monochromeImage: icons.monochrome },
     },
     ios: { ...config.ios, bundleIdentifier: v.ios.bundleIdentifier, icon: icons.icon },
+    plugins: [...(config.plugins ?? []), ...firebase],
     web: { ...config.web, favicon: icons.favicon },
     extra: { ...config.extra, ...v.extra },
   };
