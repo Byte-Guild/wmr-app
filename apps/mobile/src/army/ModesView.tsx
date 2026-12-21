@@ -3,6 +3,8 @@ import { Pressable, ScrollView, View } from "react-native";
 import { armyRoster } from "@wmr/core";
 import type { UnitCard } from "@wmr/core";
 import { typeLabel } from "../labels.ts";
+import { track } from "../analytics/index.tsx";
+import { armyParams } from "../analytics/events.ts";
 import { useSettings } from "../settings.tsx";
 import type { ArmyView } from "../state.tsx";
 import { Body, Card, Row, SectionTitle, Txt } from "../ui/kit.tsx";
@@ -113,7 +115,11 @@ export function ModesView({ id, view, update, header }: { id: string; view: Army
   const empty = view.list.entries.length === 0 && !view.list.regiments?.length;
   const [mode, setMode] = useState<PlayMode>(empty ? "edit" : "play");
   useKeepAwake(mode === "play");
-  const sw = <ModeSwitch value={mode} onChange={setMode} />;
+  const change = (m: PlayMode) => {
+    if (m === "play" && mode !== "play") track("play_opened", armyParams(view.list));
+    setMode(m);
+  };
+  const sw = <ModeSwitch value={mode} onChange={change} />;
   return (
     <View style={{ flex: 1 }}>
       <Body bottom={mode === "edit" ? 96 : 32}>

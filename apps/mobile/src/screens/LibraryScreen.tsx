@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { armyLibrary, packContext, packRef } from "@wmr/core";
+import { track } from "../analytics/index.tsx";
+import { safeId } from "../analytics/events.ts";
 import { useNav } from "../nav.tsx";
 import { sortArmies } from "../util.ts";
 import { useSettings } from "../settings.tsx";
@@ -55,6 +57,10 @@ export function LibraryArmyScreen({ armyId }: { armyId: string }) {
   const [part, setPart] = useState<Part>("units");
   const [query, setQuery] = useState("");
   if (!def || !lib) return null;
+  const openPart = (p: Part) => {
+    if (p !== part) track("library_part_opened", { army_id: safeId(def.id, packRef(armies)), part: p });
+    setPart(p);
+  };
   const q = query.trim().toLowerCase();
   const match = (s: string) => !q || s.toLowerCase().includes(q);
 
@@ -63,10 +69,10 @@ export function LibraryArmyScreen({ armyId }: { armyId: string }) {
       <TopBar icon={<ArmyEmblem emblem={def.emblem} name={def.name} size={40} />} title={def.name} subtitle={def.source.page > 0 ? `${packRef(armies)} · ${t("common.page", { page: def.source.page })}` : packRef(armies)} />
       <Body bottom={32} gap={8}>
         <Row gap={6}>
-          <Pill label={t("library.units")} active={part === "units"} onPress={() => setPart("units")} />
-          <Pill label={t("play.armyRules")} active={part === "rules"} onPress={() => setPart("rules")} />
-          <Pill label={t("play.items")} active={part === "items"} onPress={() => setPart("items")} />
-          <Pill label={t("library.magic")} active={part === "magic"} onPress={() => setPart("magic")} />
+          <Pill label={t("library.units")} active={part === "units"} onPress={() => openPart("units")} />
+          <Pill label={t("play.armyRules")} active={part === "rules"} onPress={() => openPart("rules")} />
+          <Pill label={t("play.items")} active={part === "items"} onPress={() => openPart("items")} />
+          <Pill label={t("library.magic")} active={part === "magic"} onPress={() => openPart("magic")} />
         </Row>
         <Field value={query} onChange={setQuery} placeholder={t("common.search")} search />
         {part === "units" && lib.cards.filter((c) => match(c.name)).map((c) => <UnitCardView key={c.id} card={c} />)}

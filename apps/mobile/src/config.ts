@@ -12,6 +12,9 @@ export const APP_VARIANT: AppVariant = extra.appVariant ?? "production";
  */
 export const PACK_INDEX_URL = extra.packIndexUrl ?? "https://wmr.byte-guild.com/data/index.json";
 
+/** Zásady ochrany soukromí (zdroj: public/privacy.html a docs/privacy-policy.md). */
+export const PRIVACY_URL = "https://wmr.byte-guild.com/privacy.html";
+
 /**
  * OAuth klient typu Web z Google Cloud projektu appky (Google Auth Platform → Clients).
  * Není tajný. Web ho používá přímo, Android jako webClientId; Android klient (balíček + SHA-1

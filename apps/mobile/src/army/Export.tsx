@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { Share, Text } from "react-native";
 import { armyListText, encodeArmy } from "@wmr/core";
+import { track } from "../analytics/index.tsx";
+import { armyParams } from "../analytics/events.ts";
 import { useSettings } from "../settings.tsx";
 import { useAppData } from "../state.tsx";
 import type { ArmyView } from "../state.tsx";
@@ -37,23 +39,24 @@ export function ExportContent({ view }: { view: ArmyView }) {
   const { notify } = useAppData();
   const code = useMemo(() => encodeArmy(view.list), [view.list]);
   const text = useMemo(() => armyListText(view.def, view.list, view.ctx), [view]);
-  const block = (title: string, hint: string, value: string) => (
+  const shared = (content: "code" | "text", method: "copy" | "share") => track("army_shared", { ...armyParams(view.list), content, method });
+  const block = (content: "code" | "text", title: string, hint: string, value: string) => (
     <>
       <SectionTitle title={title} />
       <Card style={{ gap: 10 }}>
         <Txt v="muted">{hint}</Txt>
         <TextBox value={value} />
         <Row>
-          <Button label={t("share.copy")} icon="copy" onPress={() => copyText(value, notify, t)} style={{ flex: 1 }} />
-          <Button label={t("share.share")} icon="share" onPress={() => Share.share({ message: value }).catch(() => {})} style={{ flex: 1 }} />
+          <Button label={t("share.copy")} icon="copy" onPress={() => { shared(content, "copy"); copyText(value, notify, t); }} style={{ flex: 1 }} />
+          <Button label={t("share.share")} icon="share" onPress={() => { shared(content, "share"); Share.share({ message: value }).catch(() => {}); }} style={{ flex: 1 }} />
         </Row>
       </Card>
     </>
   );
   return (
     <>
-      {block(t("share.code"), t("share.codeHint"), code)}
-      {block(t("share.text"), t("share.textHint"), text)}
+      {block("code", t("share.code"), t("share.codeHint"), code)}
+      {block("text", t("share.text"), t("share.textHint"), text)}
     </>
   );
 }

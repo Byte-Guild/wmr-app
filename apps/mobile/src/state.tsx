@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { armyPoints, armyStamp, localizePack, mergeArmies, nowTimestamp, packContext, parseBackup, resolveArmy, validateArmy } from "@wmr/core";
 import type { ArmyList, ArmyState, Issue, PackExtras, ResolvedArmy, Tombstone } from "@wmr/core";
 import type { ArmyDefinition, DataPack } from "@wmr/data";
+import { track } from "./analytics/index.tsx";
+import { armyChanges, armyParams } from "./analytics/events.ts";
 import { useDataPacks } from "./hooks/useDataPacks.ts";
 import type { DataPacks } from "./hooks/useDataPacks.ts";
 import type { MessageKey } from "./i18n/en.ts";
@@ -103,21 +105,31 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const create = useCallback(
-    (list: ArmyList) => {
+  const add = useCallback(
+    (list: ArmyList, method: "new" | "copy") => {
       const id = newId();
       commit((a) => [{ id, uid: newUid(), list }, ...a]);
+      track("army_created", { ...armyParams(list), method });
       return id;
     },
     [commit],
   );
+  const create = useCallback((list: ArmyList) => add(list, "new"), [add]);
+  const armiesRef = useRef(armies);
+  armiesRef.current = armies;
   const update = useCallback(
-    (id: string, patch: Partial<ArmyList> | ((l: ArmyList) => Partial<ArmyList>)) =>
-      commit((a) => a.map((x) => (x.id === id ? { ...x, list: { ...x.list, ...(typeof patch === "function" ? patch(x.list) : patch), updatedAt: nowTimestamp() } } : x))),
+    (id: string, patch: Partial<ArmyList> | ((l: ArmyList) => Partial<ArmyList>)) => {
+      const patched = (l: ArmyList): ArmyList => ({ ...l, ...(typeof patch === "function" ? patch(l) : patch), updatedAt: nowTimestamp() });
+      const before = armiesRef.current.find((x) => x.id === id);
+      if (before) for (const e of armyChanges(before.list, patched(before.list))) track(e.name, e.params);
+      commit((a) => a.map((x) => (x.id === id ? { ...x, list: patched(x.list) } : x)));
+    },
     [commit],
   );
   const remove = useCallback(
-    (id: string) =>
+    (id: string) => {
+      const target = armiesRef.current.find((x) => x.id === id);
+      if (target) track("army_deleted", armyParams(target.list));
       commit((a) => {
         const gone = a.find((x) => x.id === id);
         if (gone) {
@@ -126,19 +138,18 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
           saveDeleted(deletedRef.current).catch(() => {});
         }
         return a.filter((x) => x.id !== id);
-      }),
+      });
+    },
     [commit],
   );
-  const armiesRef = useRef(armies);
-  armiesRef.current = armies;
   const duplicate = useCallback(
     (id: string, name: string) => {
       const src = armiesRef.current.find((x) => x.id === id);
       if (!src) return undefined;
       const { importedAt: _i, updatedAt: _u, ...rest } = src.list;
-      return create({ ...rest, name, createdAt: nowTimestamp() });
+      return add({ ...rest, name, createdAt: nowTimestamp() }, "copy");
     },
-    [create],
+    [add],
   );
   const importText = useCallback(
     (text: string) => {
@@ -152,6 +163,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         deletedRef.current = r.state.deleted;
         saveDeleted(r.state.deleted).catch(() => {});
       }
+      track("army_imported", { method: "import", added: r.added, updated: r.updated, invalid: parsed.errors.length });
       return { added: r.added, updated: r.updated, unchanged: r.unchanged, invalid: parsed.errors.length };
     },
     [commit],
@@ -182,6 +194,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     [commit],
   );
   const sync = useDriveSync({ loaded, changeKey: armies, getState, apply: applySync, newUid });
+  useEffect(() => {
+    // Offline není chyba; měří se jen to, co uživatel musí řešit.
+    if (sync.status === "error" || sync.status === "auth" || sync.status === "newer") track("sync_failed", { reason: sync.status });
+  }, [sync.status]);
   const { isSynced: syncedStamp } = sync;
   const isSynced = useCallback((a: SavedArmy) => syncedStamp(a.uid, armyStamp(a.list)), [syncedStamp]);
 
