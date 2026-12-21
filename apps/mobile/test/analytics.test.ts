@@ -160,8 +160,10 @@ test("web: the Google script is added only by start, stop disables it and delete
       cookies.push(c);
     },
   };
+  g.location = { hostname: "wmr.example.com" };
   t.after(() => {
     delete g.document;
+    delete g.location;
     delete g.dataLayer;
     delete g["ga-disable-G-TEST"];
   });
@@ -172,15 +174,18 @@ test("web: the Google script is added only by start, stop disables it and delete
   b.event("sync_enabled", {});
   b.stop();
   assert.equal(g["ga-disable-G-TEST"], true);
-  assert.deepEqual(cookies, ["_ga=; Max-Age=0; path=/", "_ga_TEST=; Max-Age=0; path=/"]);
+  assert.deepEqual(cookies, ["_ga", "_ga_TEST"].flatMap((n) => ["", "; domain=.wmr.example.com", "; domain=.example.com"].map((d) => `${n}=; Max-Age=0; path=/${d}`)));
   b.start();
   assert.equal(g["ga-disable-G-TEST"], false);
   assert.deepEqual(scripts.map((s) => s.src), ["https://www.googletagmanager.com/gtag/js?id=G-TEST"]);
   const commands = (g.dataLayer as unknown as ArrayLike<unknown>[]).map((a) => Array.from(a));
-  assert.deepEqual(commands.map((c) => c[0]), ["consent", "js", "config", "event"]);
+  assert.deepEqual(commands.map((c) => c[0]).filter((c) => c !== "set"), ["consent", "js", "config", "event"]);
   b.event("screen_view", { screen_name: "library" });
-  assert.deepEqual(Array.from((g.dataLayer as unknown as ArrayLike<unknown>[])[4]!), ["set", "page_title", "library"]);
-  const config = commands[2]![2] as Record<string, unknown>;
+  assert.deepEqual(Array.from((g.dataLayer as unknown as ArrayLike<unknown>[])[commands.length]!), ["set", "page_title", "library"]);
+  const config = commands.find((c) => c[0] === "config")![2] as Record<string, unknown>;
+  // Totéž nastavení musí být i v příkazech `set` před startem značky.
+  const beforeStart = commands.slice(0, commands.findIndex((c) => c[0] === "js")).filter((c) => c[0] === "set");
+  assert.deepEqual(Object.fromEntries(beforeStart.map((c) => [c[1], c[2]])), config);
   assert.equal(config.send_page_view, false);
   assert.equal(config.allow_google_signals, false);
 });

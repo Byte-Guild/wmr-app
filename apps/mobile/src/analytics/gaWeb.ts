@@ -8,6 +8,24 @@ import type { AnalyticsBackend } from "./tracker.ts";
  */
 const SCRIPT = "https://www.googletagmanager.com/gtag/js?id=";
 
+const SETTINGS = {
+  // Obrazovky posílá appka sama jako screen_view.
+  send_page_view: false,
+  allow_google_signals: false,
+  allow_ad_personalization_signals: false,
+  // Cookie jen pro tuto adresu a nejdéle na dobu platnosti souhlasu, neprodlužuje se.
+  cookie_domain: "none",
+  cookie_expires: CONSENT_VALID_MONTHS * 30 * 24 * 60 * 60,
+  cookie_update: false,
+};
+
+/** Smaže cookie na této adrese i na nadřazených doménách, kam ji značka Googlu dává ve výchozím stavu. */
+function deleteCookie(name: string): void {
+  const labels = location.hostname.split(".");
+  const domains = labels.slice(0, -1).map((_, i) => `; domain=.${labels.slice(i).join(".")}`);
+  for (const domain of ["", ...domains]) document.cookie = `${name}=; Max-Age=0; path=/${domain}`;
+}
+
 type GtagWindow = { dataLayer?: unknown[] } & Record<string, unknown>;
 
 export function webBackend(measurementId: string): AnalyticsBackend {
@@ -27,18 +45,11 @@ export function webBackend(measurementId: string): AnalyticsBackend {
       if (loaded) return;
       loaded = true;
       gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+      // Nastavení jde dvakrát schválně. Novější značky Googlu příkaz `config` ze stránky ignorují a spustí
+      // se hned po načtení, takže musí být předem v `set`. Starší značky na `config` naopak čekají.
+      for (const [k, v] of Object.entries(SETTINGS)) gtag("set", k, v);
       gtag("js", new Date());
-      // Google příkaz `config` od léta 2026 nedoporučuje (nastavení chce mít v Tag Manageru), ale dál
-      // ho podporuje. Tady je schválně: nastavení soukromí patří do kódu, kde ho vidí každý.
-      gtag("config", measurementId, {
-        send_page_view: false,
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-        // Cookie jen pro tuto adresu a nejdéle na dobu platnosti souhlasu, neprodlužuje se.
-        cookie_domain: "none",
-        cookie_expires: CONSENT_VALID_MONTHS * 30 * 24 * 60 * 60,
-        cookie_update: false,
-      });
+      gtag("config", measurementId, SETTINGS);
       const s = document.createElement("script");
       s.src = SCRIPT + encodeURIComponent(measurementId);
       s.async = true;
@@ -55,7 +66,7 @@ export function webBackend(measurementId: string): AnalyticsBackend {
       w[disabled] = true;
       for (const c of document.cookie.split(";")) {
         const name = c.split("=")[0]!.trim();
-        if (name === "_ga" || name.startsWith("_ga_")) document.cookie = `${name}=; Max-Age=0; path=/`;
+        if (name === "_ga" || name.startsWith("_ga_")) deleteCookie(name);
       }
     },
   };
