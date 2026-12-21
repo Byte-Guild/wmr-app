@@ -14,7 +14,12 @@
     "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.byte_guild.wmrapp",
-      "versionCode": 1
+      "versionCode": 1,
+      "blockedPermissions": [
+        "com.google.android.gms.permission.AD_ID",
+        "android.permission.ACCESS_ADSERVICES_AD_ID",
+        "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+      ]
     },
     "ios": {
       "bundleIdentifier": "com.byte-guild.wmrapp",

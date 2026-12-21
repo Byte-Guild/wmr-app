@@ -1,8 +1,12 @@
 # Usage analytics
 
-Status: **nothing is sent anywhere yet.** Development and staging only print events to the console; in production
-the measurement and the consent question are switched off. Google Analytics 4 (GA4) comes in a follow-up change,
-together with the new privacy policy.
+Status by variant (`apps/mobile/variants.ts`):
+
+| Variant | Measurement |
+|---|---|
+| development | events are only printed to the console |
+| staging | sent to Google Analytics 4 (GA4), Firebase project `wmr-app-staging`, after consent |
+| production | off, the app does not even ask; waits for its own Firebase project |
 
 ## Rules
 
@@ -14,13 +18,22 @@ together with the new privacy policy.
 - **Never sent:** army names, share codes, search text, the Google account email, backups, the local id of an army.
   Ids from packs other than the official ones are sent as `custom`.
 - Turning measurement off stops the collection and deletes the identifier on the device.
+- No advertising: no advertising ID, no Google Signals, no ad personalization, and all ad consents are denied.
+- What users are told is in the privacy policy (`docs/privacy-policy.md` and `apps/mobile/public/privacy.html`).
 
 ## Code (`apps/mobile/src/analytics`)
 
 - `events.ts`: all events and their parameters (types), and pure functions which turn an army edit into events.
 - `consent.ts`: validity of the consent.
 - `tracker.ts`: the only gate; without consent the backend does not even start.
+- `ga.ts`, `gaNative.ts`, `gaWeb.ts`: Google Analytics for Android (`@react-native-firebase/analytics`) and for web
+  (`gtag.js`). They load on first use, so without consent no Google script gets on the page.
 - `index.tsx`: selects the backend by app variant, `track()`, `ConsentProvider`, `useConsent()`.
+
+On Android the native library starts with the app, before any JavaScript. `apps/mobile/firebase.json` therefore turns
+the collection off by default; `gaNative.ts` turns it on after consent. The switch survives a restart, so `tracker.ts`
+turns it off again when a stored consent has expired. `app.json` → `android.blockedPermissions` removes the
+advertising ID permissions which the library would add.
 
 A new event: add it to `Events` in `events.ts`, call `track()`, and add it to the table below.
 
@@ -30,7 +43,7 @@ Events about an army carry `army_id`, `army_size` and `pack`.
 
 | Event | When | Extra parameters |
 |---|---|---|
-| `screen_view` | a screen opens | `screen_name`, `item_id` (library army, game table) |
+| `screen_view` | a screen opens | `screen_name`, `content_id` (library army, game table) |
 | `army_created` | new army or a copy | `method` |
 | `army_imported` | backup or share codes imported | `method`, `added`, `updated`, `invalid` |
 | `army_deleted` | army deleted | |
@@ -52,3 +65,22 @@ Events about an army carry `army_id`, `army_size` and `pack`.
 
 User properties: `app_language`, `rules_language`, `armies_language`, `theme`, `army_view`, `army_order`, `sync`,
 `armies_count` (range only).
+
+## Turning on a variant
+
+1. Create a Firebase project with Google Analytics, an Android app with the exact package of the variant, and a web app.
+2. Save its `google-services.json` as `apps/mobile/firebase/google-services.<variant>.json`. It holds no secrets: the
+   same values are in every published APK.
+3. Add `analytics` with this file and the web `G-…` id to the variant in `variants.ts`. `app.config.ts` then adds the
+   native Firebase plugins; a test checks that the file matches the package.
+4. Make a new Android build. An Expo update is not enough, the native part changes.
+5. In Google Analytics → Admin:
+   - Data collection and modification → Data retention: event data 14 months (the privacy policy promises this limit),
+   - Data streams → web → Enhanced measurement: off (the app sends its own `screen_view`, and moving between screens
+     would be counted as page views),
+   - Data collection: Google Signals off,
+   - Custom definitions: register the parameters and user properties you want in reports (`army_id`, `army_size`,
+     `unit_id`, `magic_item_id`, `issue_code`, …). Reports show them only from that moment on.
+
+iOS is not connected yet: it needs an iOS app in the Firebase project, `ios.googleServicesFile` and a check of
+the library's iOS build requirements. Until then an iOS build does not measure and does not ask.

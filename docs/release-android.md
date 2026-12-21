@@ -32,10 +32,24 @@ in `app.json`. The first Android build had to be interactive to create the keyst
 1. Play Console → Create app (name, language, free, app/game, declarations).
 2. Testing → **Internal testing** → Create release → upload the `.aab` from the EAS build page.
 3. Testers → create an email list (up to 100) → copy the opt-in link and open it on the phone.
-4. Fill the store listing, content rating, **Data safety** (the app collects no personal data; optional sync stores the
-   user's armies in their own Google Drive app folder, see `docs/google-sync-setup.md`) and the privacy policy URL
+4. Fill the store listing, content rating, **Data safety** (see below) and the privacy policy URL
    https://wmr.byte-guild.com/privacy.html (see `docs/privacy-policy.md`) before moving to closed/production testing.
    Add an Android OAuth client with the Play App Signing SHA-1 so Google sign-in works in the Play build.
+
+### Data safety form
+Without usage analytics in the uploaded build (production today, see `docs/analytics.md`) the app collects no data.
+Optional sync stores the user's armies in their own Google Drive app folder (`docs/google-sync-setup.md`).
+
+Once production measures, declare what Google Analytics collects after consent:
+
+| Data type | Collected | Shared | Required or optional | Purpose |
+|---|---|---|---|---|
+| App activity → App interactions | yes | no | optional | Analytics |
+| Device or other IDs (app instance ID) | yes | no | optional | Analytics |
+| Location → Approximate location (from the IP address) | yes | no | optional | Analytics |
+
+Data is encrypted in transit. Advertising ID: the app does not use it. Check the current wording of the form and
+Google's own guidance for Firebase Analytics when you fill it in.
 
 ## Next uploads
 Bump nothing by hand: `autoIncrement` raises `versionCode` on each production build. Optionally automate with

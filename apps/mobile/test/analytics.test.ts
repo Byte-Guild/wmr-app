@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import type { ArmyList } from "@wmr/core";
 import { armiesBucket, armyChanges, armyLeft, screenParams } from "../src/analytics/events.ts";
 import { CONSENT_VERSION, mayMeasure, parseConsent, shouldAsk } from "../src/analytics/consent.ts";
+import { gaParams, gaUserProperties, lazyBackend } from "../src/analytics/ga.ts";
+import { webBackend } from "../src/analytics/gaWeb.ts";
 import { createTracker } from "../src/analytics/tracker.ts";
 
 const base = {
@@ -54,6 +56,14 @@ test("nothing reaches the backend without consent", () => {
   assert.deepEqual(log, []);
 });
 
+test("an expired consent stops measuring at start", () => {
+  const { log, tracker } = recorder();
+  tracker.track("sync_enabled", {});
+  tracker.setAllowed(false, true);
+  tracker.setAllowed(false, true);
+  assert.deepEqual(log, ["stop"]);
+});
+
 test("events wait for the stored choice, stop ends measuring", () => {
   const { log, tracker } = recorder();
   tracker.track("sync_enabled", {});
@@ -97,7 +107,7 @@ test("content of custom packs is not sent", () => {
   const own = { ...base, armies: "muj-balicek@1", armyId: "moje-armada" };
   const [e] = armyChanges(own, { ...own, entries: [...own.entries, { unit: "unit-tajna" }] });
   assert.deepEqual(e!.params, { army_id: "custom", army_size: 1000, pack: "custom", unit_id: "custom" });
-  assert.deepEqual(screenParams({ name: "libraryArmy", armyId: "moje-armada" }, { rules: "wmr-rules@2.1.0", armies: "muj-balicek@1" }), { screen_name: "libraryArmy", item_id: "custom" });
+  assert.deepEqual(screenParams({ name: "libraryArmy", armyId: "moje-armada" }, { rules: "wmr-rules@2.1.0", armies: "muj-balicek@1" }), { screen_name: "libraryArmy", content_id: "custom" });
   assert.deepEqual(screenParams({ name: "army", id: "local-id" }, { rules: "", armies: "" }), { screen_name: "army" });
 });
 
@@ -117,4 +127,58 @@ test("leaving an army reports completion once, or each kind of problem", () => {
 
 test("army count is sent only as a range", () => {
   assert.deepEqual([0, 3, 4, 11].map(armiesBucket), ["0", "1-3", "4-10", "11+"]);
+});
+
+test("parameters fit the limits of Google Analytics", () => {
+  assert.deepEqual(gaParams({ delete_remote: true, unit_id: undefined, points: 0, reason: "x".repeat(150) }), { delete_remote: "true", points: 0, reason: "x".repeat(100) });
+  assert.deepEqual(gaUserProperties({ theme: "n".repeat(40) }), { theme: "n".repeat(36) });
+});
+
+test("the backend is loaded on first use only", () => {
+  let loads = 0;
+  const { start, stop } = lazyBackend(() => {
+    loads++;
+    return { start: () => {}, stop: () => {}, event: () => {}, userProperties: () => {} };
+  });
+  assert.equal(loads, 0);
+  start();
+  stop();
+  assert.equal(loads, 1);
+});
+
+test("web: the Google script is added only by start, stop disables it and deletes its cookies", (t) => {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const scripts: { src: string }[] = [];
+  const cookies: string[] = [];
+  g.document = {
+    createElement: () => ({ src: "" }),
+    head: { appendChild: (s: { src: string }) => scripts.push(s) },
+    get cookie() {
+      return "_ga=GA1.1.1.2; other=1; _ga_TEST=GS2.1";
+    },
+    set cookie(c: string) {
+      cookies.push(c);
+    },
+  };
+  t.after(() => {
+    delete g.document;
+    delete g.dataLayer;
+    delete g["ga-disable-G-TEST"];
+  });
+  const b = webBackend("G-TEST");
+  assert.equal(scripts.length, 0);
+  assert.equal(g.dataLayer, undefined);
+  b.start();
+  b.event("sync_enabled", {});
+  b.stop();
+  assert.equal(g["ga-disable-G-TEST"], true);
+  assert.deepEqual(cookies, ["_ga=; Max-Age=0; path=/", "_ga_TEST=; Max-Age=0; path=/"]);
+  b.start();
+  assert.equal(g["ga-disable-G-TEST"], false);
+  assert.deepEqual(scripts.map((s) => s.src), ["https://www.googletagmanager.com/gtag/js?id=G-TEST"]);
+  const commands = (g.dataLayer as unknown as ArrayLike<unknown>[]).map((a) => Array.from(a));
+  assert.deepEqual(commands.map((c) => c[0]), ["consent", "js", "config", "event"]);
+  const config = commands[2]![2] as Record<string, unknown>;
+  assert.equal(config.send_page_view, false);
+  assert.equal(config.allow_google_signals, false);
 });
