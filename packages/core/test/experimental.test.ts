@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { BUNDLED_RULES, findArmy } from "@wmr/data";
 import type { ArmiesPack, PackIndex } from "@wmr/data";
-import { packContext, validateArmy } from "../src/index.ts";
+import { packContext, requiredEntries, validateArmy } from "../src/index.ts";
 import type { ArmyEntry, ArmyList } from "../src/index.ts";
 
 // experimentální balíček z @wmr/data (není přibalený v appce, proto se postaví stejně jako pro publikaci)
@@ -63,4 +63,13 @@ test("experimental Dwarfs: Clansmen replace Warriors as the required unit, Hamme
 test("new armies are valid to build", () => {
   assert.deepEqual(codes("kingdoms-of-ind", 1000, [{ unit: "char-maharajah", extras: ["mount-elephant"] }, ...rep("unit-archers", 2), { unit: "unit-nobles" }, { unit: "unit-elephants" }]), []);
   assert.deepEqual(codes("weihnachtsmann", 1000, [{ unit: "char-nikolaus" }, ...rep("unit-elfen", 2), { unit: "unit-wichtel" }, { unit: "unit-ghost" }]), []);
+});
+
+test("experimental: every army starts valid with its required units", () => {
+  for (const def of exp.armies) {
+    for (const size of [500, 1000, 1500, 2000, 3000]) {
+      const base: ArmyList = { armyId: def.id, rules: "wmr-rules@2.1.0", armies: "wmr-armies-experimental@2.26", createdAt: "2026-12-07T07:41:55Z", size, name: "Test", entries: [] };
+      assert.deepEqual(validateArmy(def, { ...base, entries: requiredEntries(def, base, ctx) }, ctx), [], `${def.id} ${size}`);
+    }
+  }
 });

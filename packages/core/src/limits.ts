@@ -1,6 +1,6 @@
 import type { ArmyDefinition } from "@wmr/data";
 import type { PackExtras } from "./items.ts";
-import type { ArmyList, Issue, IssueCode } from "./types.ts";
+import type { ArmyEntry, ArmyList, Issue, IssueCode } from "./types.ts";
 import { armyTiers, countUnits, validateArmy } from "./validate.ts";
 
 /** Chyby, které znamenají, že další kus jednotky už se do armády nevejde (bez ohledu na body). */
@@ -38,4 +38,17 @@ export function unitAllowance(def: ArmyDefinition, list: ArmyList, unitId: strin
   const after = validateArmy(def, { ...list, entries: [...list.entries, { unit: unitId }] }, ctx);
   const fresh = after.find((i) => LIMIT_CODES.has(i.code) && (i.actual ?? 0) > (before.get(limitKey(i)) ?? -1));
   return { count, min, max, canAdd: !fresh, ...(fresh ? { blockedBy: fresh.code } : {}) };
+}
+
+/**
+ * Povinné jednotky a postavy pro velikost armády: generál a minima z armádního seznamu (postavy první).
+ * Pod 1000 bodů se minima ignorují, takže zbude jen generál. Vychází z chyb, které hlásí validateArmy u prázdné armády.
+ */
+export function requiredEntries(def: ArmyDefinition, list: ArmyList, ctx?: PackExtras): ArmyEntry[] {
+  const missing = new Map<string, number>();
+  for (const i of validateArmy(def, { ...list, entries: [], regiments: [] }, ctx)) {
+    if ((i.code === "GENERAL_COUNT" || i.code === "BELOW_MIN") && i.unitId) missing.set(i.unitId, (i.required ?? 0) - (i.actual ?? 0));
+  }
+  const units = [...def.units.filter((u) => u.kind === "character"), ...def.units.filter((u) => u.kind === "troop")];
+  return units.flatMap((u) => Array.from({ length: missing.get(u.id) ?? 0 }, () => ({ unit: u.id })));
 }

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
-import { packRef } from "@wmr/core";
+import { packContext, packRef, requiredEntries } from "@wmr/core";
 import { useNav } from "../nav.tsx";
 import { useSettings } from "../settings.tsx";
 import { useAppData } from "../state.tsx";
@@ -9,7 +9,7 @@ import { ArmyEmblem } from "../ui/ArmyEmblem.tsx";
 import { BottomAction, Body, Button, Field, Pill, Row, Screen, SectionTitle, TopBar, Txt } from "../ui/kit.tsx";
 import { newList, SIZES, sortArmies } from "../util.ts";
 
-/** Nová armáda: název, velikost hry a výběr armády z aktivního balíčku armád. */
+/** Nová armáda: název, velikost hry a výběr armády z aktivního balíčku armád. Povinné jednotky se přidají samy. */
 export function NewArmyScreen() {
   const { t, colors, settings } = useSettings();
   const nav = useNav();
@@ -32,7 +32,10 @@ export function NewArmyScreen() {
 
   const create = () => {
     if (!valid) return;
-    const id = app.create({ ...newList(rules, armies, armyId, finalSize), name: name.trim() || t("new.defaultName") });
+    const def = armies.armies.find((a) => a.id === armyId);
+    if (!def) return;
+    const base = newList(rules, armies, armyId, finalSize);
+    const id = app.create({ ...base, name: name.trim() || t("new.defaultName"), entries: requiredEntries(def, base, packContext(rules, armies)) });
     nav.replace({ name: "army", id });
   };
 

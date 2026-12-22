@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BUNDLED_ARMIES, BUNDLED_RULES, findArmy } from "@wmr/data";
-import { packContext, unitAllowance } from "../src/index.ts";
+import { packContext, requiredEntries, unitAllowance, validateArmy } from "../src/index.ts";
 import type { ArmyEntry, ArmyList } from "../src/index.ts";
 
 const empire = findArmy(BUNDLED_ARMIES, "empire")!;
@@ -44,4 +44,23 @@ test("allowance: points are not a limit, other units' errors do not block", () =
 
 test("allowance: minimums are ignored below 1000 points", () => {
   assert.equal(unitAllowance(empire, list(500, []), "unit-halberdiers", ctx).min, null);
+});
+
+test("required: General first, minimums scale with army size", () => {
+  assert.deepEqual(requiredEntries(empire, list(2000, []), ctx), [{ unit: "char-general" }, ...rep("unit-halberdiers", 4), ...rep("unit-crossbowmen", 4)]);
+  assert.deepEqual(requiredEntries(empire, list(1500, []), ctx), [{ unit: "char-general" }, ...rep("unit-halberdiers", 2), ...rep("unit-crossbowmen", 2)]);
+});
+
+test("required: only the General below 1000 points", () => {
+  assert.deepEqual(requiredEntries(empire, list(500, []), ctx), [{ unit: "char-general" }]);
+});
+
+test("required: every army starts valid and within its points", () => {
+  for (const def of BUNDLED_ARMIES.armies) {
+    for (const size of [500, 1000, 1500, 2000, 3000]) {
+      const base: ArmyList = { ...list(size, []), armyId: def.id };
+      const l = { ...base, entries: requiredEntries(def, base, ctx) };
+      assert.deepEqual(validateArmy(def, l, ctx), [], `${def.id} ${size}`);
+    }
+  }
 });
