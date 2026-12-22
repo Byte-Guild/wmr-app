@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { APP_VARIANTS } from "../../apps/mobile/variants.ts";
-import { androidForeground, androidMonochrome, favicon, fullIcon } from "./brand.ts";
+import { androidForeground, androidMonochrome, favicon, fullIcon, splash } from "./brand.ts";
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "../../apps/mobile/assets/brand");
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -16,6 +16,7 @@ const jobs: { file: string; svg: string; size: number }[] = [{ file: "monochrome
 for (const v of APP_VARIANTS) {
   jobs.push({ file: `${v}/icon`, svg: fullIcon(v), size: 1024 });
   jobs.push({ file: `${v}/adaptive-foreground`, svg: androidForeground(v), size: 1024 });
+  jobs.push({ file: `${v}/splash`, svg: splash(v), size: 1024 });
   jobs.push({ file: `${v}/favicon`, svg: favicon(v), size: 48 });
 }
 

@@ -36,6 +36,9 @@ production on parchment, `staging` on orange with the label STAGING, `developmen
 drawn by `tools/brand/brand.ts` and rendered with `node tools/brand/render.ts` (needs Playwright). Icons are native:
 a change needs a new build, an Expo update does not change them.
 
+The launch screen (`expo-splash-screen` plugin in `app.config.ts`) shows the same banner (`splash.png`) on the variant
+colour until the fonts are loaded. It is native too, so a change needs a new build.
+
 Non-production builds show a thin strip in the variant colour under the status bar (`src/ui/VariantBanner.tsx`).
 Tapping it shows build details (variant, version, channel, update, data URL) to copy into a bug report; the same
 details are under Settings → About in every variant.

@@ -44,6 +44,11 @@ export function androidMonochrome() {
   return svg("0 0 108 108", `<defs>${body}</defs><g mask="url(#m)"><g transform="translate(${54 - 32 * s} ${54 - 31 * s}) scale(${s})">${banner({ pole: "#000", cloth: "#000", gold: "#000", chevron: "#000" })}</g></g>`);
 }
 
+/** Úvodní obrazovka při startu: jen prapor bez pozadí a štítku; barvu pod ním dává VARIANT_BRAND. */
+export function splash(variant) {
+  return svg("0 0 64 64", banner(colors(variant)));
+}
+
 /** iOS a web (celoplošný čtverec bez průhlednosti; rohy zaobluje systém). */
 export function fullIcon(variant) {
   const { background, label: lab } = VARIANT_BRAND[variant];

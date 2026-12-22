@@ -3,6 +3,7 @@ import { packRef } from "@wmr/core";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 // Jednotlivé řezy zvlášť, aby se do appky nebalily všechny varianty písma.
 import { Cinzel_600SemiBold } from "@expo-google-fonts/cinzel/600SemiBold";
 import { Cinzel_700Bold } from "@expo-google-fonts/cinzel/700Bold";
@@ -22,6 +23,9 @@ import { LibraryArmyScreen, LibraryScreen } from "./screens/LibraryScreen.tsx";
 import { NewArmyScreen } from "./screens/NewArmyScreen.tsx";
 import { SettingsScreen } from "./screens/SettingsScreen.tsx";
 import { GameOverviewScreen, GameScreen, GameTableScreen } from "./screens/GameScreen.tsx";
+
+// Úvodní obrazovka zůstane, dokud nejsou načtená písma (skryje ji Root), aby mezi ní a appkou nic neprobliklo.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Armáda, kterou uživatel právě upravuje (detail nebo přidávání jednotek), jinak null. */
 function editedArmy(route: ReturnType<typeof useNav>["route"]): string | null {
@@ -113,9 +117,14 @@ function Router() {
 
 function Root() {
   const { colors } = useSettings();
-  // Písma jsou součástí appky (offline); do jejich načtení se ukáže prázdná obrazovka v barvě lišty.
+  // Písma jsou součástí appky (offline); do jejich načtení zůstává úvodní obrazovka
+  // (na webu prázdná plocha v barvě lišty).
   const [fontsLoaded, fontError] = useFonts({ Cinzel_600SemiBold, Cinzel_700Bold, AlegreyaSans_400Regular, AlegreyaSans_500Medium, AlegreyaSans_700Bold });
-  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: colors.bar }} />;
+  const ready = fontsLoaded || !!fontError;
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bar }} />;
   return (
     <AppDataProvider>
       <NavProvider>
