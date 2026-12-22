@@ -54,7 +54,7 @@ export function NewArmyScreen() {
     <Screen>
       <TopBar title={t("new.title")} />
       <Body bottom={24} gap={14}>
-        <Field label={t("new.name")} value={name} onChange={setName} placeholder={suggested || t("new.randomName")} />
+        <Field label={t("new.name")} value={name} onChange={setName} placeholder={suggested || t("new.namePlaceholder")} hint={t(!suggested ? "new.nameHint" : name.trim() ? "new.nameHintOwn" : "new.nameHintSuggested")} />
         <View style={{ gap: 6 }}>
           <SectionTitle title={t("new.size")} />
           <Row>
