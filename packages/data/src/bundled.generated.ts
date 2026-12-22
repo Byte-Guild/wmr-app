@@ -1071,7 +1071,7 @@ export const BUNDLED_ARMIES: ArmiesPack = {
   "id": "wmr-armies",
   "name": "Warmaster Revolution – Armies",
   "channel": "stable",
-  "version": "2.26-r8",
+  "version": "2.26-r9",
   "source": {
     "book": "Warmaster Revolution Armies",
     "version": "2.26"
@@ -13709,7 +13709,7 @@ export const BUNDLED_ARMIES: ArmiesPack = {
           }
         },
         "beastmen": {
-          "name": "Zvěrolidé",
+          "name": "Bestie",
           "units": {
             "unit-gor": {
               "name": "Gorové"
@@ -13748,7 +13748,7 @@ export const BUNDLED_ARMIES: ArmiesPack = {
               "name": "Wargor"
             },
             "char-bray-shaman": {
-              "name": "Šaman zvěrolidí"
+              "name": "Šaman bestií"
             },
             "mount-tuskgor-chariot": {
               "name": "Kančí vůz"
@@ -13757,7 +13757,7 @@ export const BUNDLED_ARMIES: ArmiesPack = {
           "rules": {
             "the-thing-in-the-woods": {
               "title": "Věc z lesů",
-              "summary": "Pěchota zvěrolidí nemá v lese postih −1 k velení."
+              "summary": "Pěchota bestií nemá v lese postih −1 k velení."
             },
             "r1": {
               "title": "Gorové/Ungorové",
@@ -13785,7 +13785,7 @@ export const BUNDLED_ARMIES: ArmiesPack = {
             },
             "r7": {
               "title": "Zkázobýk",
-              "summary": "Jednotka, ke které se připojí zkázobýk, působí hrůzu a připojení gorové, ungorové a bestigorové trpí krvežíznivostí jako minotauři až do konce následující fáze velení zvěrolidí."
+              "summary": "Jednotka, ke které se připojí zkázobýk, působí hrůzu a připojení gorové, ungorové a bestigorové trpí krvežíznivostí jako minotauři až do konce následující fáze velení bestií."
             },
             "r8": {
               "title": "Kančí vůz",
@@ -15924,7 +15924,7 @@ export const BUNDLED_ARMIES: ArmiesPack = {
           "rules": {
             "chaos-and-undead": {
               "title": "Chaos a nemrtví",
-              "summary": "Některé schopnosti lovců čarodějnic působí na „Chaos“ (armády Chaosu, démonů, zvěrolidí, chaotických trpaslíků a skavenů) a na „nemrtvé“ (armády hrobkových králů a upířích hrabat, včetně ghúlů)."
+              "summary": "Některé schopnosti lovců čarodějnic působí na „Chaos“ (armády Chaosu, démonů, bestií, chaotických trpaslíků a skavenů) a na „nemrtvé“ (armády hrobkových králů a upířích hrabat, včetně ghúlů)."
             },
             "r1": {
               "title": "Zéloti",
