@@ -4,6 +4,6 @@
   "id": "wmr-armies-experimental",
   "name": "Warmaster Revolution – Armies with experimental units",
   "channel": "experimental",
-  "version": "2.26-exp.8",
+  "version": "2.26-exp.9",
   "extends": "wmr-armies"
 }

@@ -15,6 +15,7 @@ speciální pravidla, předměty) nese každý datový balíček sám: Rules sv�
 - Přidání nebo oprava překladu je změna dat: zvyš verzi balíčku (např. `2.26-r2`). Id se nikdy nemění.
 - Pevné výrazy (typy jednotek, stupně předmětů superior/major/minor, kódy chyb validace) překládá UI.
 - Shrnutí pravidel vlastními slovy jako u angličtiny. "Charge" překládáme jako "zteč".
+  Armáda Beastmen je česky "Bestie" (2. pád "bestií").
 
 ## Formát
 
