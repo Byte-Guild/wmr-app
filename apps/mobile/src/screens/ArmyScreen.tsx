@@ -101,7 +101,7 @@ export function ArmyScreen({ id }: { id: string }) {
         <Button label={t("common.delete")} icon="trash" variant="danger" onPress={() => setMenu("delete")} />
       </Sheet>
 
-      <Sheet visible={menu === "rename"} onClose={close} title={t("army.rename")}>
+      <Sheet visible={menu === "rename"} onClose={close} title={t("army.rename")} hasInput>
         <Field value={name} onChange={setName} label={t("new.name")} autoFocus />
         <Button
           label={t("common.close")}
@@ -113,7 +113,7 @@ export function ArmyScreen({ id }: { id: string }) {
         />
       </Sheet>
 
-      <Sheet visible={menu === "size"} onClose={close} title={t("army.changeSize")}>
+      <Sheet visible={menu === "size"} onClose={close} title={t("army.changeSize")} hasInput>
         <Row>
           {SIZES.map((s) => (
             <Pill

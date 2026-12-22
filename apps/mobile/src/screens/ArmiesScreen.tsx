@@ -186,7 +186,7 @@ export function ArmiesScreen() {
         </Row>
       </Sheet>
 
-      <Sheet visible={importOpen} onClose={() => setImportOpen(false)} title={t("import.title")}>
+      <Sheet visible={importOpen} onClose={() => setImportOpen(false)} title={t("import.title")} hasInput>
         <Txt v="muted">{t("import.hint")}</Txt>
         <Field value={importText} onChange={setImportText} placeholder={t("import.placeholder")} multiline />
         <Button label={t("import.action")} variant="primary" icon="import" onPress={doImport} disabled={!importText.trim()} />

@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -59,17 +60,36 @@ export function Txt({
 /** Obrazovka: horní bezpečná zóna v barvě lišty, pozadí a spodní záložky (vidět vždy, i v podobrazovkách). */
 export function Screen({ children }: { children: ReactNode }) {
   const { colors } = useSettings();
+  const keyboard = useKeyboardOpen();
+  // Android okno kvůli klávesnici nezmenšuje (edge-to-edge), obrazovka se proto musí zkrátit sama.
+  // Spodní záložky se při psaní schovají, ať na malém displeji zbude místo na obsah.
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bar }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.bar }}>
       <StatusBar style="light" />
-      <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
-        <VariantBanner />
-        <View style={{ flex: 1, backgroundColor: colors.bg }}>{children}</View>
-      </SafeAreaView>
-      <TabBar />
-      <Toast />
-    </View>
+      <View style={{ flex: 1 }}>
+        <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1 }}>
+          <VariantBanner />
+          <View style={{ flex: 1, backgroundColor: colors.bg }}>{children}</View>
+        </SafeAreaView>
+        {!keyboard && <TabBar />}
+        <Toast bottom={keyboard ? 16 : undefined} />
+      </View>
+    </KeyboardAvoidingView>
   );
+}
+
+/** Je vysunutá softwarová klávesnice? (Na webu vždy ne, prohlížeč ji nehlásí.) */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setOpen(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return open;
 }
 
 /** Velká hlavička hlavních záložek. */
@@ -358,13 +378,16 @@ export function BottomAction({ children }: { children: ReactNode }) {
   );
 }
 
-/** Krátké hlášení nad spodní lištou; uvnitř dialogu (`inSheet`) nad jeho panelem, jinak by zůstalo schované pod ním. */
-export function Toast({ inSheet }: { inSheet?: boolean }) {
+/** Nad spodními záložkami (62) a plovoucím tlačítkem nebo spodním panelem obrazovky (do 72). */
+const TOAST_BOTTOM = 144;
+
+/** Krátké hlášení dole na obrazovce; uvnitř dialogu (`inSheet`) vedle jeho panelu, jinak by zůstalo schované pod ním. */
+export function Toast({ inSheet, bottom }: { inSheet?: boolean; bottom?: number }) {
   const { toast } = useAppData();
   const { colors } = useSettings();
   const insets = useSafeAreaInsets();
   if (!toast) return null;
-  const place: ViewStyle = inSheet ? { marginHorizontal: 16, marginBottom: 12 } : { position: "absolute", left: 16, right: 16, bottom: 96 + insets.bottom };
+  const place: ViewStyle = inSheet ? { marginHorizontal: 16, marginVertical: 12 } : { position: "absolute", left: 16, right: 16, bottom: bottom ?? TOAST_BOTTOM + insets.bottom };
   return (
     <View pointerEvents="none" accessibilityLiveRegion="polite" style={[{ alignItems: "center" }, place]}>
       <View style={{ backgroundColor: colors.text, borderRadius: RADIUS, paddingHorizontal: 16, paddingVertical: 10, maxWidth: 560 }}>
@@ -376,26 +399,40 @@ export function Toast({ inSheet }: { inSheet?: boolean }) {
   );
 }
 
-/** Dialog / nabídka přes obrazovku. */
-export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode }) {
+/**
+ * Dialog / nabídka přes obrazovku, vysunutá zdola. S textovým polem (`hasInput`) je nahoře,
+ * aby ji nezakryla klávesnice: Modal má na Androidu vlastní okno, které se klávesnici nepřizpůsobí
+ * a události o ní v něm nejsou zaručené, takže na ně nespoléháme.
+ */
+export function Sheet({ visible, onClose, title, children, hasInput }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; hasInput?: boolean }) {
   const { colors } = useSettings();
-  // Modal sahá na Androidu až pod systémovou navigační lištu, obsah proto musí končit nad ní.
+  // Modal sahá na Androidu až pod systémové lišty, obsah proto musí končit před nimi.
   const insets = useSafeAreaInsets();
+  const place: ViewStyle = hasInput
+    ? { borderRadius: 16 }
+    : { borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: insets.bottom };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="close" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end", paddingLeft: insets.left, paddingRight: insets.right }}>
-        <Toast inSheet />
-        <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 16, paddingBottom: insets.bottom, gap: 10, width: "100%", maxWidth: 720, maxHeight: "88%", alignSelf: "center", borderTopWidth: 3, borderColor: colors.gold }}>
-          {title ? (
-            <Txt v="title" style={{ paddingHorizontal: 16 }}>
-              {title}
-            </Txt>
-          ) : null}
-          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 10 }} keyboardShouldPersistTaps="handled">
-            {children}
-          </ScrollView>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)" }}>
+        <Pressable
+          accessibilityLabel="close"
+          onPress={onClose}
+          style={{ flex: 1, justifyContent: hasInput ? "flex-start" : "flex-end", paddingTop: hasInput ? insets.top + 8 : 0, paddingLeft: insets.left + (hasInput ? 8 : 0), paddingRight: insets.right + (hasInput ? 8 : 0) }}
+        >
+          {!hasInput && <Toast inSheet />}
+          <Pressable onPress={() => {}} style={[{ backgroundColor: colors.bg, paddingTop: 16, gap: 10, width: "100%", maxWidth: 720, maxHeight: "88%", flexShrink: 1, alignSelf: "center", borderTopWidth: 3, borderColor: colors.gold }, place]}>
+            {title ? (
+              <Txt v="title" style={{ paddingHorizontal: 16 }}>
+                {title}
+              </Txt>
+            ) : null}
+            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: hasInput ? 16 : 28, gap: 10 }} keyboardShouldPersistTaps="handled">
+              {children}
+            </ScrollView>
+          </Pressable>
+          {hasInput && <Toast inSheet />}
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
