@@ -1,116 +1,106 @@
 import { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
-import { packContext, packRef, pickArmyName, requiredEntries } from "@wmr/core";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import type { ViewStyle } from "react-native";
+import { packContext, pickArmyName, requiredEntries } from "@wmr/core";
 import { armyNames } from "../i18n/armyNames.ts";
+import { lastSize } from "../lastSize.ts";
 import { useNav } from "../nav.tsx";
 import { useSettings } from "../settings.tsx";
 import { useAppData } from "../state.tsx";
 import { RADIUS } from "../theme.ts";
-import { ArmyEmblem } from "../ui/ArmyEmblem.tsx";
-import { BottomAction, Body, Button, Field, Pill, Row, Screen, SectionTitle, TopBar, Txt } from "../ui/kit.tsx";
-import { newList, SIZES, sortArmies } from "../util.ts";
+import { ArmyEmblem, EmptyShield } from "../ui/ArmyEmblem.tsx";
+import { ArmyGrid } from "../ui/ArmyGrid.tsx";
+import { Button, Field, IconButton, Screen, TopBar, Txt } from "../ui/kit.tsx";
+import { SizePicker } from "../ui/SizePicker.tsx";
+import { newList, sortArmies } from "../util.ts";
 
 /**
- * Nová armáda: název, velikost hry a výběr armády z aktivního balíčku armád. Povinné jednotky se přidají samy.
- * Bez vlastního názvu dostane armáda náhodný název pro svou armádu; po výběru armády je vidět v poli názvu.
+ * Nová armáda na jedné obrazovce: nahoře štíty všech armád z aktivního balíčku, dole pevný panel s názvem,
+ * velikostí a tlačítkem, takže navržený název nikam neodjede. Povinné jednotky se přidají samy.
+ * Bez vlastního názvu dostane armáda náhodný název; po výběru armády je vidět v poli a kostka hodí jiný.
  */
 export function NewArmyScreen() {
   const { t, lang, colors, settings } = useSettings();
   const nav = useNav();
   const app = useAppData();
+  const window = useWindowDimensions();
   const { armies, rules } = app.packs.active;
   const [name, setName] = useState("");
-  const [size, setSize] = useState(2000);
-  const [custom, setCustom] = useState("");
+  const [size, setSize] = useState(() => lastSize(app.armies.map((a) => a.list)));
   const [armyId, setArmyId] = useState<string | null>(null);
-  const [suggested, setSuggested] = useState("");
-  const [query, setQuery] = useState("");
+  /** Názvy už nabídnuté pro vybranou armádu (poslední je v poli), ať kostka neopakuje stejné. */
+  const [offered, setOffered] = useState<string[]>([]);
 
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return sortArmies(armies.armies, settings.armyOrder, settings.armiesLanguage).filter((a) => !q || a.name.toLowerCase().includes(q));
-  }, [armies, query, settings.armyOrder, settings.armiesLanguage]);
+  const list = useMemo(() => sortArmies(armies.armies, settings.armyOrder, settings.armiesLanguage), [armies, settings.armyOrder, settings.armiesLanguage]);
+  const def = armies.armies.find((a) => a.id === armyId);
+  const suggested = offered.at(-1) ?? "";
+  const names = def ? armyNames(lang, def.id) : [];
 
-  const customSize = Number.parseInt(custom, 10);
-  const finalSize = custom ? customSize : size;
-  const valid = armyId !== null && Number.isFinite(finalSize) && finalSize > 0;
-
-  const selectArmy = (id: string) => {
+  const offer = (id: string, before: string[]) =>
+    setOffered([...before, pickArmyName(armyNames(lang, id), [...app.armies.map((a) => a.list.name), ...before]) ?? t("new.defaultName")]);
+  const pickArmy = (id: string) => {
     if (id === armyId) return;
     setArmyId(id);
-    setSuggested(pickArmyName(armyNames(lang, id), app.armies.map((a) => a.list.name)) ?? t("new.defaultName"));
+    offer(id, []);
+  };
+  const reroll = () => {
+    if (!def) return;
+    setName("");
+    offer(def.id, offered);
   };
 
   const create = () => {
-    if (!valid) return;
-    const def = armies.armies.find((a) => a.id === armyId);
     if (!def) return;
-    const base = newList(rules, armies, armyId, finalSize);
+    const base = newList(rules, armies, def.id, size);
     const id = app.create({ ...base, name: name.trim() || suggested, entries: requiredEntries(def, base, packContext(rules, armies)) });
     nav.replace({ name: "army", id });
   };
 
+  // Telefon naležato nemá na panel pod štíty výšku, panel je proto vedle nich.
+  const beside = window.width > window.height && window.height < 560;
+  const place: ViewStyle = beside
+    ? { flexGrow: 0, flexShrink: 0, width: Math.min(360, window.width / 2), borderLeftWidth: 3 }
+    : { flexGrow: 0, flexShrink: 1, borderTopWidth: 3, borderTopLeftRadius: 16, borderTopRightRadius: 16 };
+
   return (
     <Screen>
-      <TopBar title={t("new.title")} />
-      <Body bottom={24} gap={14}>
-        <Field label={t("new.name")} value={name} onChange={setName} placeholder={suggested || t("new.namePlaceholder")} hint={t(!suggested ? "new.nameHint" : name.trim() ? "new.nameHintOwn" : "new.nameHintSuggested")} />
-        <View style={{ gap: 6 }}>
-          <SectionTitle title={t("new.size")} />
-          <Row>
-            {SIZES.map((s) => (
-              <Pill
-                key={s}
-                label={String(s)}
-                active={!custom && size === s}
-                onPress={() => {
-                  setSize(s);
-                  setCustom("");
-                }}
+      <TopBar title={t("new.title")} subtitle={t("new.pick")} />
+      <View style={{ flex: 1, flexDirection: beside ? "row" : "column" }}>
+        <ArmyGrid armies={list} value={armyId} onPick={pickArmy} />
+        <ScrollView
+          style={[{ backgroundColor: colors.bg, borderColor: colors.gold }, place]}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 10, width: "100%", maxWidth: 720, alignSelf: "center" }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            {/* Kresba štítu má po stranách prázdné místo, záporný okraj ho ořízne. */}
+            <View style={{ marginHorizontal: -10 }}>{def ? <ArmyEmblem emblem={def.emblem} name={def.name} size={80} /> : <EmptyShield size={80} />}</View>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Txt v="title" accessibilityRole="header" numberOfLines={1} style={{ fontSize: 16, lineHeight: 20 }}>
+                {def?.name ?? t("new.pickArmy")}
+              </Txt>
+              <Field
+                value={name}
+                onChange={setName}
+                placeholder={suggested || t("new.namePlaceholder")}
+                spokenLabel={t("new.namePlaceholder")}
+                hint={t(!suggested ? "new.nameHint" : name.trim() ? "new.nameHintOwn" : "new.nameHintSuggested")}
+                right={names.length > 1 ? <IconButton icon="roll" label={t("new.roll")} onPress={reroll} color={colors.accent} size={28} /> : null}
               />
-            ))}
-          </Row>
-          <Field value={custom} onChange={(v) => setCustom(v.replace(/[^0-9]/g, ""))} placeholder={t("new.other")} />
-        </View>
-        <View style={{ gap: 8 }}>
-          <SectionTitle title={t("new.army")} right={t("new.armyCount", { count: armies.armies.length, pack: packRef(armies) })} />
-          <Field value={query} onChange={setQuery} placeholder={t("new.searchArmy")} search />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {list.map((a) => {
-              const active = a.id === armyId;
-              return (
-                <Pressable
-                  key={a.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => selectArmy(a.id)}
-                  style={{
-                    flexBasis: "47%",
-                    flexGrow: 1,
-                    minHeight: 54,
-                    borderRadius: RADIUS,
-                    borderWidth: active ? 2 : 1,
-                    borderColor: active ? colors.accent : colors.border,
-                    backgroundColor: active ? colors.badBg : colors.card,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 8,
-                    paddingHorizontal: 10,
-                  }}
-                >
-                  <ArmyEmblem emblem={a.emblem} name={a.name} size={32} shield={false} background={active ? colors.badBg : colors.card} />
-                  <Txt v={active ? "bold" : "medium"} style={{ flex: 1 }}>
-                    {a.name}
-                  </Txt>
-                </Pressable>
-              );
-            })}
+            </View>
           </View>
-        </View>
-      </Body>
-      <BottomAction>
-        <Button label={t("new.create")} variant="primary" onPress={create} disabled={!valid} style={{ flex: 1 }} />
-      </BottomAction>
+          <SizePicker value={size} onChange={setSize} />
+          {def ? (
+            <Button label={t("new.create")} variant="primary" onPress={create} />
+          ) : (
+            <View accessible accessibilityRole="button" accessibilityState={{ disabled: true }} style={{ minHeight: 52, borderRadius: RADIUS, backgroundColor: colors.subtle, alignItems: "center", justifyContent: "center" }}>
+              <Txt v="bold" color={colors.muted} style={{ fontSize: 18 }}>
+                {t("new.pickFirst")}
+              </Txt>
+            </View>
+          )}
+        </ScrollView>
+      </View>
     </Screen>
   );
 }
