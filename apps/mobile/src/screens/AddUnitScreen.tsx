@@ -42,7 +42,9 @@ export function AddUnitScreen({ id }: { id: string }) {
   const { list, def, ctx, points } = view;
   const hireable = (ctx.regiments?.units ?? []).filter((r) => r.alliedWith.includes(def.id));
   const q = query.trim().toLowerCase();
-  const units = def.units.filter((u) => (u.kind === "troop" || u.kind === "character") && (filter === "all" || filter === sectionOf(u)) && (!q || u.name.toLowerCase().includes(q)));
+  // Postavy vždy první, jinak pořadí z knihy armád (data mají postavy až za jednotkami).
+  const ordered = [...def.units.filter((u) => u.kind === "character"), ...def.units.filter((u) => u.kind === "troop")];
+  const units = ordered.filter((u) => (filter === "all" || filter === sectionOf(u)) && (!q || u.name.toLowerCase().includes(q)));
   const regiments = filter === "all" || filter === "regiments" ? hireable.filter((r) => !q || r.name.toLowerCase().includes(q)) : [];
   const maxHired = (ctx.regiments?.maxPerThousand ?? 1) * armyTiers(list.size, ctx.selection?.tierPoints).tiers;
 

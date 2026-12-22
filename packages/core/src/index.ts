@@ -2,7 +2,7 @@ export type * from "./types.ts";
 export { validateArmy, armyPoints, entryPoints, armyTiers, canAttach, countUnits, effectiveCountsAs } from "./validate.ts";
 export { findItem, availableItems, eligibleItems, itemFit, hostRoles, isGeneralItem, entryItemPoints, offeredItems, packContext, uniqueGeneralItems } from "./items.ts";
 export type { PackExtras, ItemFit } from "./items.ts";
-export { unitAllowance } from "./limits.ts";
+export { requiredEntries, unitAllowance } from "./limits.ts";
 export { armyListText } from "./text.ts";
 export type { UnitAllowance } from "./limits.ts";
 export { armyReference, armyRoster, armyLibrary, armyMagic, spellView, unitCard, ruleView, formatArmour } from "./cards.ts";
