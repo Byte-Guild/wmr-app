@@ -62,6 +62,7 @@ export const en = {
   "new.title": "New army",
   "new.name": "Name",
   "new.defaultName": "New army",
+  "new.randomName": "Leave empty for a random name",
   "new.size": "Game size",
   "new.other": "Other",
   "new.army": "Army",

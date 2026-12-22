@@ -63,6 +63,7 @@ export const cs: Record<MessageKey, Message> = {
   "new.title": "Nová armáda",
   "new.name": "Název",
   "new.defaultName": "Nová armáda",
+  "new.randomName": "Nevyplníš-li, vybere se náhodný",
   "new.size": "Velikost hry",
   "new.other": "Jiná",
   "new.army": "Armáda",
