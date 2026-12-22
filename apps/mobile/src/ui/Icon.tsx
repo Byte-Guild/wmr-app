@@ -1,7 +1,7 @@
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, G, Path } from "react-native-svg";
 
 /** Jednoduché obrysové ikony (vlastní kresba, 24×24). */
-export type IconName = "banner" | "book" | "gear" | "plus" | "minus" | "back" | "search" | "more" | "chevronDown" | "chevronUp" | "chevronRight" | "close" | "share" | "copy" | "import" | "refresh" | "trash" | "check" | "alert" | "dice" | "saved" | "cloud" | "cloudCheck" | "cloudUp" | "cloudOff";
+export type IconName = "banner" | "book" | "gear" | "plus" | "minus" | "back" | "search" | "more" | "chevronDown" | "chevronUp" | "chevronRight" | "close" | "share" | "copy" | "import" | "refresh" | "trash" | "check" | "alert" | "dice" | "roll" | "saved" | "cloud" | "cloudCheck" | "cloudUp" | "cloudOff";
 
 const PATHS: Record<IconName, string[]> = {
   banner: ["M5 3h14v11l-7 7-7-7z"],
@@ -30,6 +30,7 @@ const PATHS: Record<IconName, string[]> = {
   cloudOff: ["M7 18a4.5 4.5 0 01-.6-9 6 6 0 0111.3 1.6A4 4 0 0117 18z", "M4 4l16 16"],
   saved: ["M12 3l7 3v5c0 4.5-3 7.8-7 10-4-2.2-7-5.5-7-10V6z", "M8.8 12l2.2 2.2 4.2-4.4"],
   dice: ["M7 4h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3z"],
+  roll: [],
   alert: ["M12 8v5", "M12 16.5v.5", "M10.3 3.9L2.5 18a2 2 0 001.7 3h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"],
 };
 
@@ -39,6 +40,12 @@ export function Icon({ name, size = 22, color, strokeWidth = 2 }: { name: IconNa
       {name === "search" && <Circle cx={11} cy={11} r={7} />}
       {name === "gear" && <Circle cx={12} cy={12} r={3} />}
       {name === "dice" && [[9, 9], [15, 9], [9, 15], [15, 15]].map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.3} fill={color} stroke="none" />)}
+      {name === "roll" && (
+        <G transform="rotate(-12 12 12)">
+          <Path d="M7.6 4h8.8A3.6 3.6 0 0120 7.6v8.8a3.6 3.6 0 01-3.6 3.6H7.6A3.6 3.6 0 014 16.4V7.6A3.6 3.6 0 017.6 4z" />
+          {[[8.4, 8.4], [15.6, 8.4], [12, 12], [8.4, 15.6], [15.6, 15.6]].map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.45} fill={color} stroke="none" />)}
+        </G>
+      )}
       {name === "more" && [5, 12, 19].map((y) => <Circle key={y} cx={12} cy={y} r={1.6} fill={color} stroke="none" />)}
       {PATHS[name].map((d) => (
         <Path key={d} d={d} />
