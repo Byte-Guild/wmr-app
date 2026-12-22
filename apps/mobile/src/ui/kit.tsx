@@ -326,7 +326,8 @@ export function Pill({ label, active, onPress }: { label: string; active?: boole
   );
 }
 
-export function Field({ value, onChange, placeholder, label, multiline, search, autoFocus }: { value: string; onChange: (s: string) => void; placeholder?: string; label?: string; multiline?: boolean; search?: boolean; autoFocus?: boolean }) {
+/** Textové pole; `hint` = popisek pod polem, `selectOnFocus` = psaní rovnou přepíše celý předvyplněný text. */
+export function Field({ value, onChange, placeholder, label, hint, multiline, search, autoFocus, selectOnFocus }: { value: string; onChange: (s: string) => void; placeholder?: string; label?: string; hint?: string; multiline?: boolean; search?: boolean; autoFocus?: boolean; selectOnFocus?: boolean }) {
   const { colors } = useSettings();
   return (
     <View style={{ gap: 6 }}>
@@ -341,9 +342,12 @@ export function Field({ value, onChange, placeholder, label, multiline, search, 
           accessibilityLabel={label ?? placeholder}
           multiline={multiline}
           autoFocus={autoFocus}
+          selectTextOnFocus={selectOnFocus}
+          accessibilityHint={hint}
           style={{ flex: 1, fontFamily: FONTS.body, fontSize: 17, color: colors.text, paddingVertical: 10, minHeight: multiline ? 96 : undefined, textAlignVertical: multiline ? "top" : "center" }}
         />
       </View>
+      {hint ? <Txt v="muted">{hint}</Txt> : null}
     </View>
   );
 }

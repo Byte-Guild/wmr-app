@@ -4,6 +4,7 @@ export { findItem, availableItems, eligibleItems, itemFit, hostRoles, isGeneralI
 export type { PackExtras, ItemFit } from "./items.ts";
 export { requiredEntries, unitAllowance } from "./limits.ts";
 export { armyListText } from "./text.ts";
+export { AUTO_NAME_MARK, pickArmyName } from "./armyName.ts";
 export type { UnitAllowance } from "./limits.ts";
 export { armyReference, armyRoster, armyLibrary, armyMagic, spellView, unitCard, ruleView, formatArmour } from "./cards.ts";
 export type { ArmyReference, ArmyLibrary, RosterCopy, RosterLoadout, RosterUnit, ArmyMagic, SpellView, UnitCard, ItemCard, RuleView } from "./cards.ts";

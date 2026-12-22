@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { packRef } from "@wmr/core";
+import { AUTO_NAME_MARK, packRef } from "@wmr/core";
 import { useNav } from "../nav.tsx";
 import { useSettings } from "../settings.tsx";
 import { useAppData, useArmyView } from "../state.tsx";
@@ -102,7 +102,7 @@ export function ArmyScreen({ id }: { id: string }) {
       </Sheet>
 
       <Sheet visible={menu === "rename"} onClose={close} title={t("army.rename")} hasInput>
-        <Field value={name} onChange={setName} label={t("new.name")} autoFocus />
+        <Field value={name} onChange={setName} label={t("new.name")} autoFocus selectOnFocus={l.name.startsWith(AUTO_NAME_MARK)} />
         <Button
           label={t("common.close")}
           variant="primary"
