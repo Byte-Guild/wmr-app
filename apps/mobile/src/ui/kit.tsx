@@ -329,14 +329,19 @@ export function Pill({ label, active, onPress }: { label: string; active?: boole
 /** Textové pole; `hint` = popisek pod polem, `selectOnFocus` = psaní rovnou přepíše celý předvyplněný text. */
 export function Field({ value, onChange, placeholder, label, hint, multiline, search, autoFocus, selectOnFocus }: { value: string; onChange: (s: string) => void; placeholder?: string; label?: string; hint?: string; multiline?: boolean; search?: boolean; autoFocus?: boolean; selectOnFocus?: boolean }) {
   const { colors } = useSettings();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
       {label ? <SectionTitle title={label} /> : null}
-      <View style={{ flexDirection: "row", alignItems: multiline ? "flex-start" : "center", gap: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: RADIUS, paddingHorizontal: 12, minHeight: multiline ? 96 : 46 }}>
+      {/* Aktivní pole zvýrazní zlatý rámeček celého pole; záporný okraj vyrovná jeho tloušťku, aby se obsah neposunul.
+          Obrys prohlížeče se vypíná přes "solid" + 0, protože u výchozího "auto" Chrome šířku ignoruje. */}
+      <View style={{ flexDirection: "row", alignItems: multiline ? "flex-start" : "center", gap: 8, backgroundColor: colors.card, borderWidth: focused ? 2 : 1, margin: focused ? -1 : 0, borderColor: focused ? colors.gold : colors.border, borderRadius: RADIUS, paddingHorizontal: 12, minHeight: (multiline ? 96 : 46) + (focused ? 2 : 0) }}>
         {search ? <Icon name="search" color={colors.muted} size={18} /> : null}
         <TextInput
           value={value}
           onChangeText={onChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           placeholder={placeholder}
           placeholderTextColor={colors.muted}
           accessibilityLabel={label ?? placeholder}
@@ -344,7 +349,7 @@ export function Field({ value, onChange, placeholder, label, hint, multiline, se
           autoFocus={autoFocus}
           selectTextOnFocus={selectOnFocus}
           accessibilityHint={hint}
-          style={{ flex: 1, fontFamily: FONTS.body, fontSize: 17, color: colors.text, paddingVertical: 10, minHeight: multiline ? 96 : undefined, textAlignVertical: multiline ? "top" : "center" }}
+          style={{ flex: 1, outlineStyle: "solid", outlineWidth: 0, fontFamily: FONTS.body, fontSize: 17, color: colors.text, paddingVertical: 10, minHeight: multiline ? 96 : undefined, textAlignVertical: multiline ? "top" : "center" }}
         />
       </View>
       {hint ? <Txt v="muted">{hint}</Txt> : null}
