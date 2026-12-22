@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Share, Text } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { armyListText, encodeArmy } from "@wmr/core";
 import { track } from "../analytics/index.tsx";
 import { armyParams } from "../analytics/events.ts";
@@ -9,19 +10,10 @@ import type { ArmyView } from "../state.tsx";
 import { FONTS, RADIUS } from "../theme.ts";
 import { Button, Card, Row, SectionTitle, Txt } from "../ui/kit.tsx";
 
-/** Zkopíruje text do schránky (web), v nativní appce poradí dlouhý stisk. */
+/** Zkopíruje text do schránky; když to nejde (např. zakázaná schránka na webu), poradí dlouhý stisk. */
 export async function copyText(text: string, notify: (m: string) => void, t: ReturnType<typeof useSettings>["t"]) {
-  const clipboard = (globalThis as { navigator?: { clipboard?: { writeText(t: string): Promise<void> } } }).navigator?.clipboard;
-  if (clipboard) {
-    try {
-      await clipboard.writeText(text);
-      notify(t("share.copied"));
-      return;
-    } catch {
-      // spadne na nápovědu níže
-    }
-  }
-  notify(t("share.selectHint"));
+  const copied = await Clipboard.setStringAsync(text).catch(() => false);
+  notify(t(copied ? "share.copied" : "share.selectHint"));
 }
 
 export function TextBox({ value }: { value: string }) {

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useNav } from "../nav.tsx";
 import type { RootTab } from "../nav.tsx";
@@ -358,12 +358,15 @@ export function BottomAction({ children }: { children: ReactNode }) {
   );
 }
 
-export function Toast() {
+/** Krátké hlášení nad spodní lištou; uvnitř dialogu (`inSheet`) nad jeho panelem, jinak by zůstalo schované pod ním. */
+export function Toast({ inSheet }: { inSheet?: boolean }) {
   const { toast } = useAppData();
   const { colors } = useSettings();
+  const insets = useSafeAreaInsets();
   if (!toast) return null;
+  const place: ViewStyle = inSheet ? { marginHorizontal: 16, marginBottom: 12 } : { position: "absolute", left: 16, right: 16, bottom: 96 + insets.bottom };
   return (
-    <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: "absolute", left: 16, right: 16, bottom: 96, alignItems: "center" }}>
+    <View pointerEvents="none" accessibilityLiveRegion="polite" style={[{ alignItems: "center" }, place]}>
       <View style={{ backgroundColor: colors.text, borderRadius: RADIUS, paddingHorizontal: 16, paddingVertical: 10, maxWidth: 560 }}>
         <Txt v="medium" color={colors.bg}>
           {toast}
@@ -376,10 +379,13 @@ export function Toast() {
 /** Dialog / nabídka přes obrazovku. */
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode }) {
   const { colors } = useSettings();
+  // Modal sahá na Androidu až pod systémovou navigační lištu, obsah proto musí končit nad ní.
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="close" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }}>
-        <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 16, gap: 10, width: "100%", maxWidth: 720, maxHeight: "88%", alignSelf: "center", borderTopWidth: 3, borderColor: colors.gold }}>
+      <Pressable accessibilityLabel="close" onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end", paddingLeft: insets.left, paddingRight: insets.right }}>
+        <Toast inSheet />
+        <Pressable onPress={() => {}} style={{ backgroundColor: colors.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingTop: 16, paddingBottom: insets.bottom, gap: 10, width: "100%", maxWidth: 720, maxHeight: "88%", alignSelf: "center", borderTopWidth: 3, borderColor: colors.gold }}>
           {title ? (
             <Txt v="title" style={{ paddingHorizontal: 16 }}>
               {title}
