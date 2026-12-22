@@ -71,6 +71,8 @@ export function variantIcons(variant: AppVariant) {
     adaptiveBackground: VARIANT_BRAND[variant].background,
     monochrome: "./assets/brand/monochrome.png",
     favicon: `${dir}/favicon.png`,
+    splash: `${dir}/splash.png`,
+    splashBackground: VARIANT_BRAND[variant].background,
   };
 }
 

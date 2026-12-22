@@ -42,7 +42,7 @@ test("every variant has its icon files", async () => {
   const root = join(import.meta.dirname, "..");
   for (const v of APP_VARIANTS) {
     const icons = variantIcons(v);
-    for (const f of [icons.icon, icons.adaptiveForeground, icons.monochrome, icons.favicon]) assert.ok(existsSync(join(root, f)), `${v}: ${f}`);
+    for (const f of [icons.icon, icons.adaptiveForeground, icons.monochrome, icons.favicon, icons.splash]) assert.ok(existsSync(join(root, f)), `${v}: ${f}`);
   }
 });
 

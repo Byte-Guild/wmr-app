@@ -15,6 +15,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   // Ikony podle varianty (motiv Prapor; zdroj a vykreslení v tools/brand). Ikona je nativní:
   // změna se projeví až v novém buildu, OTA update ji nezmění.
   const icons = variantIcons(variant);
+  // Úvodní obrazovka při startu. Bez pluginu zůstane v buildu zástupný obrázek ze šablony Expa.
+  // Android 12+ ukáže jen kruh o průměru 192 dp uprostřed, prapor se do něj při šířce 180 vejde.
+  const splash: [string, unknown] = ["expo-splash-screen", { image: icons.splash, imageWidth: 180, backgroundColor: icons.splashBackground }];
   // Nativní Firebase potřebuje google-services.json pro přesné ID appky; bez něj by build spadl.
   const firebase = v.googleServicesFile ? ["@react-native-firebase/app", "@react-native-firebase/analytics"] : [];
   return {
@@ -29,7 +32,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       adaptiveIcon: { foregroundImage: icons.adaptiveForeground, backgroundColor: icons.adaptiveBackground, monochromeImage: icons.monochrome },
     },
     ios: { ...config.ios, bundleIdentifier: v.ios.bundleIdentifier, icon: icons.icon },
-    plugins: [...(config.plugins ?? []), ...firebase],
+    plugins: [...(config.plugins ?? []), splash, ...firebase],
     web: { ...config.web, favicon: icons.favicon },
     extra: { ...config.extra, ...v.extra },
   };
