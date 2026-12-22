@@ -44,6 +44,13 @@ function UnitSheet({ view, r, onClose, update }: { view: ArmyView; r: RosterUnit
   );
 }
 
+interface Column {
+  label: string;
+  w: number;
+  bold?: boolean;
+  value: (r: RosterUnit) => string;
+}
+
 /** Vzhled C: kompaktní tabulka statistik po sekcích; klepnutí na řádek otevře detail jednotky. */
 export function TableView({ id, view, update, header }: { id: string; view: ArmyView; update: Update; header: React.ReactNode }) {
   const { t, colors } = useSettings();
@@ -52,71 +59,76 @@ export function TableView({ id, view, update, header }: { id: string; view: Army
   const sections = useSections(roster);
   const [openId, setOpenId] = useState<string | null>(null);
   const openUnit = roster.find((r) => r.card.id === openId);
-  const cols = [
-    { label: t("statShort.attacks"), w: 44 },
-    { label: t("statShort.hits"), w: 38 },
-    { label: t("statShort.armour"), w: 52 },
-    { label: t("stat.count"), w: 30 },
+  const attacks: Column = { label: t("statShort.attacks"), w: 44, value: (r) => r.card.attacks };
+  const count: Column = { label: t("stat.count"), w: 30, bold: true, value: (r) => String(r.copies.length) };
+  // Postavy nemají zásahy ani zbroj, místo nich mají jen velení.
+  const characterCols: Column[] = [attacks, { label: t("statShort.command"), w: 52, value: (r) => r.card.command }, count];
+  const unitCols: Column[] = [
+    attacks,
+    { label: t("statShort.hits"), w: 38, value: (r) => r.card.hits },
+    { label: t("statShort.armour"), w: 52, value: (r) => r.card.armour },
+    count,
   ];
-  const cell = (i: number) => ({ width: cols[i]!.w, textAlign: "center" as const });
   return (
     <View style={{ flex: 1 }}>
       <Body bottom={96}>
         {header}
         {view.list.entries.length === 0 && !view.list.regiments?.length && <Txt v="muted">{t("army.empty")}</Txt>}
-        {sections.map(({ section, units, points }) => (
-          <View key={section} style={{ gap: 6 }}>
-            <SectionTitle title={t(`section.${section}` as const)} right={`${points} ${t("common.pointsShort")}`} />
-            <Card style={{ padding: 0, gap: 0 }}>
-              <View style={{ flexDirection: "row", paddingHorizontal: 10, paddingTop: 6 }}>
-                <Txt v="label" style={{ flex: 1 }}>
-                  {t("stat.unit")}
-                </Txt>
-                {cols.map((c, i) => (
-                  <Txt key={i} v="label" style={cell(i)}>
-                    {c.label}
+        {sections.map(({ section, units, points }) => {
+          const cols = section === "characters" ? characterCols : unitCols;
+          return (
+            <View key={section} style={{ gap: 6 }}>
+              <SectionTitle title={t(`section.${section}` as const)} right={`${points} ${t("common.pointsShort")}`} />
+              <Card style={{ padding: 0, gap: 0 }}>
+                <View style={{ flexDirection: "row", paddingHorizontal: 10, paddingTop: 6 }}>
+                  <Txt v="label" style={{ flex: 1 }}>
+                    {t("stat.unit")}
                   </Txt>
-                ))}
-                <View style={{ width: 18 }} />
-              </View>
-              {units.map((r, k) => {
-                const ch = r.card.kind === "character";
-                const gear = r.loadouts.filter((l) => l.names.length);
-                const nums = [...new Set(r.card.rules.flatMap((x) => (x.number !== undefined ? [`*${x.number}`] : [])))];
-                const sub = [...nums, ...gear.map((l) => loadoutLabel(t, l, true))].join(" · ");
-                return (
-                  <Pressable
-                    key={r.card.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={r.card.name}
-                    onPress={() => setOpenId(r.card.id)}
-                    style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: k ? colors.subtle : colors.border }}
-                  >
-                    <View style={{ width: 30 }}>
-                      <UnitTypeIcon icon={r.card.icon} flying={r.flying} size={18} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Txt v="bold" style={{ fontSize: 16 }} numberOfLines={1}>
-                        {r.card.name}
-                      </Txt>
-                      {sub ? (
-                        <Txt v="small" color={colors.warnText}>
-                          {sub}
+                  {cols.map((c) => (
+                    <Txt key={c.label} v="label" style={{ width: c.w, textAlign: "center" }}>
+                      {c.label}
+                    </Txt>
+                  ))}
+                  <View style={{ width: 18 }} />
+                </View>
+                {units.map((r, k) => {
+                  const gear = r.loadouts.filter((l) => l.names.length);
+                  const nums = [...new Set(r.card.rules.flatMap((x) => (x.number !== undefined ? [`*${x.number}`] : [])))];
+                  const sub = [...nums, ...gear.map((l) => loadoutLabel(t, l, true))].join(" · ");
+                  return (
+                    <Pressable
+                      key={r.card.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={r.card.name}
+                      onPress={() => setOpenId(r.card.id)}
+                      style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: k ? colors.subtle : colors.border }}
+                    >
+                      <View style={{ width: 30 }}>
+                        <UnitTypeIcon icon={r.card.icon} flying={r.flying} size={18} />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Txt v="bold" style={{ fontSize: 16 }} numberOfLines={1}>
+                          {r.card.name}
                         </Txt>
-                      ) : null}
-                    </View>
-                    {[r.card.attacks, ch ? "-" : r.card.hits, ch ? `${t("statShort.command")} ${r.card.command}` : r.card.armour, String(r.copies.length)].map((v, i) => (
-                      <Txt key={i} v={i === 3 ? "bold" : "medium"} style={[cell(i), { fontSize: 15 }]}>
-                        {v}
-                      </Txt>
-                    ))}
-                    <Icon name="chevronRight" size={18} color={colors.muted} />
-                  </Pressable>
-                );
-              })}
-            </Card>
-          </View>
-        ))}
+                        {sub ? (
+                          <Txt v="small" color={colors.warnText}>
+                            {sub}
+                          </Txt>
+                        ) : null}
+                      </View>
+                      {cols.map((c) => (
+                        <Txt key={c.label} v={c.bold ? "bold" : "medium"} style={{ width: c.w, textAlign: "center", fontSize: 15 }}>
+                          {c.value(r)}
+                        </Txt>
+                      ))}
+                      <Icon name="chevronRight" size={18} color={colors.muted} />
+                    </Pressable>
+                  );
+                })}
+              </Card>
+            </View>
+          );
+        })}
         <ArmyFooter view={view} update={update} />
       </Body>
       <AddUnitFab id={id} />
