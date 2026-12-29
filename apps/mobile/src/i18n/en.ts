@@ -63,6 +63,7 @@ export const en = {
   "new.pick": "Choose who you will play",
   "new.pickArmy": "Choose an army",
   "new.pickFirst": "Choose an army first",
+  "new.toArmies": "Pick an army",
   "new.name": "Name",
   "new.defaultName": "New army",
   "new.namePlaceholder": "Army name",

@@ -69,6 +69,7 @@ export function SizePicker({ value, onChange }: { value: number; onChange: (size
           placeholder={String(preset)}
           placeholderTextColor={colors.disabled}
           keyboardType="number-pad"
+          returnKeyType="done"
           maxLength={5}
           accessibilityLabel={spoken(t("new.other"))}
           cursorColor={colors.bg}
