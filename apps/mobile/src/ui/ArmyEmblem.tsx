@@ -66,3 +66,13 @@ export function ArmyEmblem({ emblem, name, size = 40, shield = true, background 
     </View>
   );
 }
+
+/** Prázdný čárkovaný štít: místo pro logo, dokud není armáda vybraná. */
+export function EmptyShield({ size }: { size: number }) {
+  const { colors } = useSettings();
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64">
+      <Path d={SHIELD} fill="none" stroke={colors.gold} strokeWidth={1.6} strokeDasharray="4 3" />
+    </Svg>
+  );
+}
