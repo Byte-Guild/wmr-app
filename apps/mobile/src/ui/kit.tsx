@@ -440,10 +440,13 @@ function SheetScroll({ children, bottomPadding }: { children: ReactNode; bottomP
         style={{ flexGrow: 0 }}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomPadding, gap: 10 }}
         keyboardShouldPersistTaps="handled"
-        scrollEventThrottle={32}
+        // Od 17 ms výš Android zahazuje i poslední událost posunu a šipka by na konci zůstala viset.
+        scrollEventThrottle={16}
         onLayout={(e) => update({ view: e.nativeEvent.layout.height })}
         onContentSizeChange={(_, content) => update({ content })}
         onScroll={(e) => update({ offset: e.nativeEvent.contentOffset.y })}
+        onScrollEndDrag={(e) => update({ offset: e.nativeEvent.contentOffset.y })}
+        onMomentumScrollEnd={(e) => update({ offset: e.nativeEvent.contentOffset.y })}
       >
         {children}
       </ScrollView>
