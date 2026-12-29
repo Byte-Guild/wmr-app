@@ -479,7 +479,7 @@ function SheetScroll({ children, bottomPadding }: { children: ReactNode; bottomP
  * a události o ní v něm nejsou zaručené, takže na ně nespoléháme.
  */
 export function Sheet({ visible, onClose, title, children, hasInput }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; hasInput?: boolean }) {
-  const { colors } = useSettings();
+  const { colors, t } = useSettings();
   // Modal sahá na Androidu až pod systémové lišty, obsah proto musí končit před nimi.
   const insets = useSafeAreaInsets();
   const place: ViewStyle = hasInput
@@ -488,22 +488,23 @@ export function Sheet({ visible, onClose, title, children, hasInput }: { visible
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)" }}>
-        <Pressable
-          accessibilityLabel="close"
-          onPress={onClose}
+        {/* Plocha na zavření musí ležet vedle panelu, ne kolem něj: Pressable nad ScrollView si na Androidu vezme tah prstem a obsah nejde posunout. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={t("common.close")} onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
+        <View
+          pointerEvents="box-none"
           style={{ flex: 1, justifyContent: hasInput ? "flex-start" : "flex-end", paddingTop: hasInput ? insets.top + 8 : 0, paddingLeft: insets.left + (hasInput ? 8 : 0), paddingRight: insets.right + (hasInput ? 8 : 0) }}
         >
           {!hasInput && <Toast inSheet />}
-          <Pressable onPress={() => {}} style={[{ backgroundColor: colors.bg, paddingTop: 16, gap: 10, width: "100%", maxWidth: 720, maxHeight: "88%", flexShrink: 1, alignSelf: "center", borderTopWidth: 3, borderColor: colors.gold }, place]}>
+          <View style={[{ backgroundColor: colors.bg, paddingTop: 16, gap: 10, width: "100%", maxWidth: 720, maxHeight: "88%", flexShrink: 1, alignSelf: "center", borderTopWidth: 3, borderColor: colors.gold }, place]}>
             {title ? (
               <Txt v="title" style={{ paddingHorizontal: 16 }}>
                 {title}
               </Txt>
             ) : null}
             <SheetScroll bottomPadding={hasInput ? 16 : 28}>{children}</SheetScroll>
-          </Pressable>
+          </View>
           {hasInput && <Toast inSheet />}
-        </Pressable>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
