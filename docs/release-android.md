@@ -27,6 +27,8 @@ The workflow **EAS build (Android APK)** (`.github/workflows/eas-build.yml`) sta
 Actions → EAS build (Android APK) → Run workflow, with the profile `preview`, `staging` or `development`. It only uploads the project and exits (`--no-wait`); the APK
 appears on expo.dev. It needs the repository secret `EXPO_TOKEN` (an Expo robot token) and `extra.eas.projectId`
 in `app.json`. The first Android build had to be interactive to create the keystore; later builds reuse it.
+The run summary also shows which build of the current Expo billing period this is and how many Android builds are left.
+To see only that, tick **Jen ukázat zbývající buildy**: nothing is built.
 
 ## First upload (manual)
 1. Play Console → Create app (name, language, free, app/game, declarations).
