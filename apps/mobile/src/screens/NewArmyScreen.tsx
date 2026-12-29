@@ -17,7 +17,7 @@ import { newList, sortArmies } from "../util.ts";
 /**
  * Nová armáda na jedné obrazovce: nahoře štíty všech armád z aktivního balíčku, dole pevný panel s názvem,
  * velikostí a tlačítkem, takže navržený název nikam neodjede. Povinné jednotky se přidají samy.
- * Při psaní názvu nebo vlastní velikosti se štíty schovají a panel zabere celou obrazovku nad klávesnicí.
+ * Při psaní se panel v appce drží nad klávesnicí; v prohlížeči by ho zakryla, štíty se tam proto schovají a panel je nahoře.
  * Bez vlastního názvu dostane armáda náhodný název; po výběru armády je vidět v poli a kostka hodí jiný.
  */
 export function NewArmyScreen() {
@@ -25,7 +25,8 @@ export function NewArmyScreen() {
   const nav = useNav();
   const app = useAppData();
   const window = useWindowDimensions();
-  const typing = useKeyboardOpen();
+  /** V prohlížeči je vysunutá klávesnice (v appce se kvůli ní rozložení nemění). */
+  const typing = useKeyboardOpen() && Platform.OS === "web";
   const { armies, rules } = app.packs.active;
   const [name, setName] = useState("");
   const [size, setSize] = useState(() => lastSize(app.armies.map((a) => a.list)));
@@ -60,12 +61,12 @@ export function NewArmyScreen() {
 
   // Prohlížeč posune stránku k poli tam, kde bylo před otevřením klávesnice; panel je ale mezitím nahoře.
   useEffect(() => {
-    if (typing && Platform.OS === "web") document.activeElement?.scrollIntoView({ block: "nearest" });
+    if (typing) document.activeElement?.scrollIntoView({ block: "nearest" });
   }, [typing]);
 
   // Telefon naležato nemá na panel pod štíty výšku, panel je proto vedle nich.
-  // (Nízké, ale úzké okno je telefon nastojato, kterému v prohlížeči ubrala výšku klávesnice.)
-  const beside = !typing && window.width >= 560 && window.height < 560;
+  // (V prohlížeči ubírá výšku i klávesnice, telefon nastojato by pak vypadal jako naležato.)
+  const beside = !typing && window.width > window.height && window.height < 560;
   const place: ViewStyle = typing
     ? { flex: 1 }
     : beside
