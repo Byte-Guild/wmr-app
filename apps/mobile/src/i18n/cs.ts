@@ -16,6 +16,7 @@ export const cs: Record<MessageKey, Message> = {
   "common.close": "Zavřít",
   "common.delete": "Smazat",
   "common.more": "Další akce",
+  "common.scrollDown": "Posunout dolů",
   "common.search": "Hledat",
   "common.points": { one: "{count} bod", few: "{count} body", other: "{count} bodů" },
   "common.pointsShort": "b.",

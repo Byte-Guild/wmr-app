@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
-import type { StyleProp, TextStyle, ViewStyle } from "react-native";
+import type { ScrollViewInstance, StyleProp, TextStyle, ViewStyle } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useNav } from "../nav.tsx";
@@ -415,6 +416,63 @@ export function Toast({ inSheet, bottom }: { inSheet?: boolean; bottom?: number 
   );
 }
 
+/** Zbývá-li pod okrajem méně než tohle, je to jen prázdné odsazení na konci obsahu. */
+const MORE_BELOW_MIN = 16;
+
+/**
+ * Posuvný obsah dialogu. Dokud pod okrajem něco zbývá, obsah se dole ztrácí do pozadí a je tam šipka;
+ * jinak by useknutý řádek vypadal, že ho zakrývá systémová lišta telefonu.
+ */
+function SheetScroll({ children, bottomPadding }: { children: ReactNode; bottomPadding: number }) {
+  const { colors, t } = useSettings();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const size = useRef({ view: 0, content: 0, offset: 0 });
+  const [more, setMore] = useState(false);
+  const update = (change: Partial<typeof size.current>) => {
+    const s = Object.assign(size.current, change);
+    setMore(s.view > 0 && s.content - s.view - s.offset > MORE_BELOW_MIN);
+  };
+  return (
+    <View style={{ flexShrink: 1 }}>
+      <ScrollView
+        ref={scroll}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottomPadding, gap: 10 }}
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={32}
+        onLayout={(e) => update({ view: e.nativeEvent.layout.height })}
+        onContentSizeChange={(_, content) => update({ content })}
+        onScroll={(e) => update({ offset: e.nativeEvent.contentOffset.y })}
+      >
+        {children}
+      </ScrollView>
+      {more && (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, alignItems: "center", justifyContent: "flex-end" }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id="sheetFade" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
+                  <Stop offset="0.75" stopColor={colors.bg} stopOpacity={1} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#sheetFade)" />
+            </Svg>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t("common.scrollDown")}
+            onPress={() => scroll.current?.scrollTo({ y: size.current.offset + size.current.view * 0.8, animated: true })}
+            style={{ width: TOUCH, height: TOUCH, alignItems: "center", justifyContent: "center" }}
+          >
+            <Icon name="chevronDown" color={colors.gold} size={28} />
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
 /**
  * Dialog / nabídka přes obrazovku, vysunutá zdola. S textovým polem (`hasInput`) je nahoře,
  * aby ji nezakryla klávesnice: Modal má na Androidu vlastní okno, které se klávesnici nepřizpůsobí
@@ -442,9 +500,7 @@ export function Sheet({ visible, onClose, title, children, hasInput }: { visible
                 {title}
               </Txt>
             ) : null}
-            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: hasInput ? 16 : 28, gap: 10 }} keyboardShouldPersistTaps="handled">
-              {children}
-            </ScrollView>
+            <SheetScroll bottomPadding={hasInput ? 16 : 28}>{children}</SheetScroll>
           </Pressable>
           {hasInput && <Toast inSheet />}
         </Pressable>

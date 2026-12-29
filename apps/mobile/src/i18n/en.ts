@@ -15,6 +15,7 @@ export const en = {
   "common.close": "Close",
   "common.delete": "Delete",
   "common.more": "More actions",
+  "common.scrollDown": "Scroll down",
   "common.search": "Search",
   "common.points": { one: "{count} pt", other: "{count} pts" },
   "common.pointsShort": "pts",
