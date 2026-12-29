@@ -127,7 +127,7 @@ export function ArmyScreen({ id }: { id: string }) {
             />
           ))}
         </Row>
-        <Field value={customSize} onChange={(v) => setCustomSize(v.replace(/[^0-9]/g, ""))} placeholder={t("new.other")} />
+        <Field value={customSize} onChange={(v) => setCustomSize(v.replace(/[^0-9]/g, ""))} placeholder={t("new.other")} numeric />
         <Button
           label={t("common.close")}
           variant="primary"

@@ -331,8 +331,8 @@ export function Pill({ label, active, onPress }: { label: string; active?: boole
   );
 }
 
-/** Textové pole; `label` = nadpis nad polem, `spokenLabel` = název jen pro čtečku, `hint` = popisek pod polem, `right` = tlačítko uvnitř pole vpravo, `selectOnFocus` = psaní rovnou přepíše celý předvyplněný text. */
-export function Field({ value, onChange, placeholder, label, spokenLabel, hint, multiline, search, autoFocus, selectOnFocus, right }: { value: string; onChange: (s: string) => void; placeholder?: string; label?: string; spokenLabel?: string; hint?: string; multiline?: boolean; search?: boolean; autoFocus?: boolean; selectOnFocus?: boolean; right?: ReactNode }) {
+/** Textové pole; `label` = nadpis nad polem, `spokenLabel` = název jen pro čtečku, `hint` = popisek pod polem, `right` = tlačítko uvnitř pole vpravo, `selectOnFocus` = psaní rovnou přepíše celý předvyplněný text, `numeric` = číselná klávesnice. */
+export function Field({ value, onChange, placeholder, label, spokenLabel, hint, multiline, search, autoFocus, selectOnFocus, numeric, right }: { value: string; onChange: (s: string) => void; placeholder?: string; label?: string; spokenLabel?: string; hint?: string; multiline?: boolean; search?: boolean; autoFocus?: boolean; selectOnFocus?: boolean; numeric?: boolean; right?: ReactNode }) {
   const { colors } = useSettings();
   const [focused, setFocused] = useState(false);
   return (
@@ -353,6 +353,7 @@ export function Field({ value, onChange, placeholder, label, spokenLabel, hint, 
           multiline={multiline}
           autoFocus={autoFocus}
           selectTextOnFocus={selectOnFocus}
+          keyboardType={numeric ? "number-pad" : undefined}
           returnKeyType={multiline || search ? undefined : "done"}
           accessibilityHint={hint}
           style={{ flex: 1, minWidth: 0, outlineStyle: "solid", outlineWidth: 0, fontFamily: FONTS.body, fontSize: 17, color: colors.text, paddingVertical: 10, minHeight: multiline ? 96 : undefined, textAlignVertical: multiline ? "top" : "center" }}
