@@ -11,16 +11,16 @@ import { Txt } from "./kit.tsx";
 const MAX_FONT_SCALE = 1.15;
 
 /** Výběr armády: štíty všech armád s názvem, velké tak, aby se pokud možno vešly na plochu bez posouvání. */
-export function ArmyGrid({ armies, value, onPick }: { armies: readonly ArmyDefinition[]; value: string | null; onPick: (id: string) => void }) {
+export function ArmyGrid({ armies, value, onPick, hidden }: { armies: readonly ArmyDefinition[]; value: string | null; onPick: (id: string) => void; hidden: boolean }) {
   const { colors } = useSettings();
   const fontScale = Math.min(useWindowDimensions().fontScale, MAX_FONT_SCALE);
   const [area, setArea] = useState({ width: 0, height: 0 });
   const g = useMemo(() => armyGridLayout(armies.map((a) => a.name), Math.min(area.width, 720) - 16, area.height, fontScale), [armies, area, fontScale]);
   return (
     <View
-      style={{ flex: 1 }}
-      // Klávesnice plochu dočasně zmenší, štíty se kvůli ní nepřerovnávají.
-      onLayout={({ nativeEvent: { layout } }) => setArea((a) => (a.width === layout.width && a.height >= layout.height ? a : { width: layout.width, height: layout.height }))}
+      style={{ flex: 1, display: hidden ? "none" : "flex" }}
+      // Klávesnice plochu dočasně zmenší a skryté štíty mají nulovou, kvůli tomu se nepřerovnávají.
+      onLayout={({ nativeEvent: { layout } }) => setArea((a) => (!layout.width || (a.width === layout.width && a.height >= layout.height) ? a : { width: layout.width, height: layout.height }))}
     >
       {area.width > 0 && (
         <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingVertical: GRID_PADDING / 2 }} keyboardShouldPersistTaps="handled">

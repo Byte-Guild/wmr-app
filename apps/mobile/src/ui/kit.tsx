@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { Keyboard, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -81,8 +81,9 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-/** Je vysunutá softwarová klávesnice? (Na webu vždy ne, prohlížeč ji nehlásí.) */
-function useKeyboardOpen(): boolean {
+/** Je vysunutá softwarová klávesnice? */
+export function useKeyboardOpen(): boolean {
+  const { height } = useWindowDimensions();
   const [open, setOpen] = useState(() => Keyboard.isVisible());
   useEffect(() => {
     const show = Keyboard.addListener("keyboardDidShow", () => setOpen(true));
@@ -92,7 +93,8 @@ function useKeyboardOpen(): boolean {
       hide.remove();
     };
   }, []);
-  return open;
+  // Prohlížeč klávesnici nehlásí, jen o ni zmenší viditelnou část stránky; menší rozdíl dělá jeho vlastní lišta.
+  return Platform.OS === "web" ? document.documentElement.clientHeight - height > 150 : open;
 }
 
 /** Velká hlavička hlavních záložek. */
@@ -351,6 +353,7 @@ export function Field({ value, onChange, placeholder, label, spokenLabel, hint, 
           multiline={multiline}
           autoFocus={autoFocus}
           selectTextOnFocus={selectOnFocus}
+          returnKeyType={multiline || search ? undefined : "done"}
           accessibilityHint={hint}
           style={{ flex: 1, minWidth: 0, outlineStyle: "solid", outlineWidth: 0, fontFamily: FONTS.body, fontSize: 17, color: colors.text, paddingVertical: 10, minHeight: multiline ? 96 : undefined, textAlignVertical: multiline ? "top" : "center" }}
         />

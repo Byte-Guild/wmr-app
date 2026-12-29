@@ -64,6 +64,7 @@ export const cs: Record<MessageKey, Message> = {
   "new.pick": "Vyber, za koho budeš hrát",
   "new.pickArmy": "Vyber armádu",
   "new.pickFirst": "Nejdřív vyber armádu",
+  "new.toArmies": "Vybrat armádu",
   "new.name": "Název",
   "new.defaultName": "Nová armáda",
   "new.namePlaceholder": "Název armády",
