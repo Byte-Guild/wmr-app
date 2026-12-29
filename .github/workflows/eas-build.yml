@@ -7,6 +7,8 @@ name: EAS build (Android APK)
 # (Summary). Se zaškrtnutým "Počkat na dokončení" workflow čeká na konec buildu a do souhrnu
 # doplní i přímý odkaz na stažení APK. Oba odkazy mají v souhrnu i QR kód pro telefon
 # (obrázek generuje veřejná služba api.qrserver.com, dostane jen samotný odkaz).
+# Souhrn ukazuje i kolikátý build to v zúčtovacím období Expo je a kolik jich zbývá. Se zaškrtnutým
+# "Jen ukázat zbývající buildy" se nic nestaví, workflow jen vypíše tento stav.
 # Jednorázově: Settings → Secrets and variables → Actions → secret EXPO_TOKEN (token robota Expo).
 on:
   workflow_dispatch:
@@ -20,6 +22,10 @@ on:
         description: Počkat na dokončení buildu a přidat odkaz na stažení APK
         type: boolean
         default: true
+      usage_only:
+        description: Jen ukázat zbývající buildy (nic se nestaví)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,17 +52,61 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
+          cache: ${{ !inputs.usage_only && 'pnpm' || '' }}
       - uses: expo/expo-github-action@v9
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
           # Hlídání souborů v CI netřeba; bez toho akce varuje, že nesmí zvýšit limity inotify.
           patch-watchers: false
+      # Stav se čte před spuštěním buildu, takže tento build je další v pořadí. Repo je veřejné: celý výstup
+      # příkazu obsahuje i fakturační údaje, proto se do logu vypisují jen počty. Když se stav nepodaří
+      # zjistit, build pokračuje bez něj.
+      - name: Show remaining Expo builds
+        working-directory: apps/mobile
+        env:
+          USAGE_ONLY: ${{ inputs.usage_only }}
+        run: |
+          usage="$RUNNER_TEMP/usage.json"
+          owner=$(jq -r '.expo.owner' app.json)
+          used="" limit="" end=""
+          if eas account:usage "$owner" --json --non-interactive > "$usage" 2> "$usage.err"; then
+            # Limit pro Android; tarify bez rozdělení podle platformy mají jen společný limit.
+            read -r used limit end < <(jq -r '(.builds.android // .builds).plan as $p
+              | [$p.used, $p.limit, .account.billingPeriod.end] | @tsv' "$usage") || true
+          else
+            tail -n 5 "$usage.err"
+          fi
+          rm -f "$usage" "$usage.err"
+          if ! [[ "$used" =~ ^[0-9]+$ && "$limit" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::warning title=Buildy Expo::Počet zbývajících buildů se nepodařilo zjistit. Najdeš ho na https://expo.dev/accounts/$owner/settings/billing"
+            if [ "$USAGE_ONLY" = "true" ]; then exit 1; fi
+            exit 0
+          fi
+          left=$(( limit > used ? limit - used : 0 ))
+          until=$(TZ=Europe/Prague date -d "$end" '+%-d. %-m. %Y')
+          if [ "$USAGE_ONLY" = "true" ]; then
+            text="Využito $used z $limit, zbývá $left."
+          elif [ "$left" -gt 0 ]; then
+            text="Tento build je $(( used + 1 )). z $limit, po něm zbývá $(( left - 1 ))."
+          else
+            text="Limit $limit buildů je vyčerpaný (využito $used)."
+          fi
+          level=notice
+          if [ "$left" -le 3 ]; then level=warning; fi
+          echo "::$level title=Buildy Expo (Android)::$text Období končí $until."
+          {
+            echo "## Buildy Expo (Android)"
+            echo
+            echo "**$text** Zúčtovací období končí $until."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
       # Celý workspace včetně aplikace: EAS čte konfiguraci a verzi Expo SDK z node_modules.
       - run: pnpm install --frozen-lockfile
+        if: ${{ !inputs.usage_only }}
       - name: Start EAS build
         id: start
+        if: ${{ !inputs.usage_only }}
         working-directory: apps/mobile
         env:
           PROFILE: ${{ inputs.profile }}
@@ -79,7 +129,7 @@ jobs:
             echo "![QR kód buildu](https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=$(jq -rn --arg u "$url" '$u|@uri'))"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Wait for build
-        if: ${{ inputs.wait }}
+        if: ${{ inputs.wait && !inputs.usage_only }}
         working-directory: apps/mobile
         env:
           BUILD_ID: ${{ steps.start.outputs.id }}
