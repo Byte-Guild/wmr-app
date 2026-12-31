@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, Share, View } from "react-native";
-import { encodeArmy, packRef } from "@wmr/core";
+import { encodeArmy, packRef, searchMatcher } from "@wmr/core";
 import { track } from "../analytics/index.tsx";
 import { armyParams } from "../analytics/events.ts";
 import { useNav } from "../nav.tsx";
@@ -26,11 +26,11 @@ export function ArmiesScreen() {
   const [importText, setImportText] = useState("");
 
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const match = searchMatcher(query);
     const active = { armies: packRef(app.packs.active.armies), rules: packRef(app.packs.active.rules) };
     return app.armies
       .map((a) => ({ a, view: armyView(a.list, app.packs) }))
-      .filter(({ a, view }) => !q || a.list.name.toLowerCase().includes(q) || view.def.name.toLowerCase().includes(q))
+      .filter(({ a, view }) => match(a.list.name, view.def.name))
       .map((r) => ({ ...r, older: r.a.list.armies !== active.armies || r.a.list.rules !== active.rules }))
       .sort((x, y) => (y.a.list.updatedAt ?? y.a.list.createdAt).localeCompare(x.a.list.updatedAt ?? x.a.list.createdAt));
   }, [app.armies, app.packs, query]);

@@ -21,3 +21,4 @@ export { unitIcon, hasShooting, UNIT_ICONS } from "./unitIcon.ts";
 export type { UnitIcon } from "./unitIcon.ts";
 export { DRIVE_SCOPE, SYNC_FILE_NAME, DriveClient, DriveError, syncWithDrive } from "./drive.ts";
 export type { DriveClientOptions, DriveFileMeta, FetchLike, SyncOutcome } from "./drive.ts";
+export { searchKey, searchMatcher } from "./search.ts";

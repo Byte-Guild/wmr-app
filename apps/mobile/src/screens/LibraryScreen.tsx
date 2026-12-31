@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { armyLibrary, packContext, packRef } from "@wmr/core";
+import { armyLibrary, packContext, packRef, searchMatcher } from "@wmr/core";
 import { track } from "../analytics/index.tsx";
 import { safeId } from "../analytics/events.ts";
 import { useNav } from "../nav.tsx";
@@ -19,8 +19,8 @@ export function LibraryScreen() {
   const { packs } = useAppData();
   const [query, setQuery] = useState("");
   const armies = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return sortArmies(packs.active.armies.armies, settings.armyOrder, settings.armiesLanguage).filter((a) => !q || a.name.toLowerCase().includes(q));
+    const match = searchMatcher(query);
+    return sortArmies(packs.active.armies.armies, settings.armyOrder, settings.armiesLanguage).filter((a) => match(a.name));
   }, [packs.active.armies, query, settings.armyOrder, settings.armiesLanguage]);
   return (
     <Screen>
@@ -61,8 +61,8 @@ export function LibraryArmyScreen({ armyId }: { armyId: string }) {
     if (p !== part) track("library_part_opened", { army_id: safeId(def.id, packRef(armies)), part: p });
     setPart(p);
   };
-  const q = query.trim().toLowerCase();
-  const match = (s: string) => !q || s.toLowerCase().includes(q);
+  const searching = query.trim() !== "";
+  const match = searchMatcher(query);
 
   return (
     <Screen>
@@ -80,7 +80,7 @@ export function LibraryArmyScreen({ armyId }: { armyId: string }) {
           lib.armyRules
             .filter((r) => match(r.label))
             .map((r) => (
-              <Accordion key={r.id} title={r.label} meta={r.page !== undefined ? t("common.page", { page: r.page }) : undefined} initiallyOpen={!!q}>
+              <Accordion key={r.id} title={r.label} meta={r.page !== undefined ? t("common.page", { page: r.page }) : undefined} initiallyOpen={searching}>
                 <Txt>{r.summary}</Txt>
               </Accordion>
             ))}
@@ -116,7 +116,7 @@ export function LibraryArmyScreen({ armyId }: { armyId: string }) {
                   key={s.id}
                   title={s.name}
                   meta={[t("library.castValue", { cast: s.castLabel }), s.rangeLabel ? t("library.range", { range: s.rangeLabel }) : t("library.noRange"), ...(s.page > 0 ? [t("common.page", { page: s.page })] : [])].join(" · ")}
-                  initiallyOpen={!!q}
+                  initiallyOpen={searching}
                 >
                   <Txt>{s.summary}</Txt>
                 </Accordion>
@@ -125,7 +125,7 @@ export function LibraryArmyScreen({ armyId }: { armyId: string }) {
             {lib.magic.rules
               .filter((r) => match(r.label))
               .map((r) => (
-                <Accordion key={r.id} title={r.label} meta={r.page !== undefined ? t("common.rulebookPage", { page: r.page }) : undefined} initiallyOpen={!!q}>
+                <Accordion key={r.id} title={r.label} meta={r.page !== undefined ? t("common.rulebookPage", { page: r.page }) : undefined} initiallyOpen={searching}>
                   <Txt>{r.summary}</Txt>
                 </Accordion>
               ))}

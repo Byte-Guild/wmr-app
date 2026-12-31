@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
-import { aidRowLabel, gameAids, packRef } from "@wmr/core";
+import { aidRowLabel, gameAids, packRef, searchMatcher } from "@wmr/core";
 import type { AidLine, AidTable } from "@wmr/data";
 import { useNav } from "../nav.tsx";
 import { useSettings } from "../settings.tsx";
@@ -47,8 +47,8 @@ export function GameScreen() {
   const nav = useNav();
   const { rules, aids } = useAids();
   const [query, setQuery] = useState("");
-  const q = query.trim().toLowerCase();
-  const tables = aids.tables.filter((tb) => !q || tb.title.toLowerCase().includes(q) || (tb.when ?? "").toLowerCase().includes(q));
+  const match = searchMatcher(query);
+  const tables = aids.tables.filter((tb) => match(tb.title, tb.when));
   const first = aids.overview[0];
   return (
     <Screen>
@@ -59,7 +59,7 @@ export function GameScreen() {
         ) : (
           <>
             <Field value={query} onChange={setQuery} placeholder={t("game.search")} search />
-            {first && !q ? (
+            {first && !query.trim() ? (
               <>
                 <SectionTitle title={t("game.overview")} />
                 <Card style={{ gap: 6 }}>
