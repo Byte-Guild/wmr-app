@@ -218,9 +218,6 @@ test("offeredItems: a general item only once per army, one general item per host
   assert.ok(one.every((id) => id === "item-sword-of-might" || !findItem(dwarfs, ctx, id) || dwarfs.items?.some((i) => i.id === id)));
   // the army upgrade does not take the magic item slot
   assert.ok(offered([{ unit: "char-hero", items: ["item-oathstone"] }], 0).includes("item-sword-of-might"));
-  // a general item carried elsewhere in the army is not offered again
-  const two = offered([{ unit: "char-hero", items: ["item-sword-of-might"] }, { unit: "char-hero" }], 1);
-  assert.ok(!two.includes("item-sword-of-might") && two.length > 0);
   // out-of-range index
   assert.deepEqual(offeredItems(dwarfs, ctx, mk("dwarfs", []), 0), []);
 });

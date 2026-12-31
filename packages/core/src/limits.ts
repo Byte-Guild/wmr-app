@@ -7,6 +7,12 @@ import { armyTiers, countUnits, validateArmy } from "./validate.ts";
 const LIMIT_CODES: ReadonlySet<IssueCode> = new Set(["ABOVE_MAX", "ABSOLUTE_MAX", "COMBINED_MAX", "GENERAL_COUNT"]);
 const limitKey = (i: Issue) => `${i.code}:${i.unitId ?? ""}`;
 
+/** Limit, který změnou armády nově vznikne nebo se zhorší (už překročené maximum se dál zvyšuje). */
+export function newLimitIssue(def: ArmyDefinition, list: ArmyList, changed: ArmyList, ctx?: PackExtras): Issue | undefined {
+  const before = new Map(validateArmy(def, list, ctx).filter((i) => LIMIT_CODES.has(i.code)).map((i) => [limitKey(i), i.actual ?? 0]));
+  return validateArmy(def, changed, ctx).find((i) => LIMIT_CODES.has(i.code) && (i.actual ?? 0) > (before.get(limitKey(i)) ?? -1));
+}
+
 export interface UnitAllowance {
   /** Kolik kusů jednotky armáda má. */
   count: number;
@@ -33,10 +39,7 @@ export function unitAllowance(def: ArmyDefinition, list: ArmyList, unitId: strin
   const min = isGeneral ? generals : unit?.min != null && !ignoreMinimums ? unit.min * tiers : null;
   const max = isGeneral ? generals : unit?.max != null ? unit.max * tiers : null;
 
-  // Limit, který přidáním nově vznikne nebo se zhorší (už překročené maximum se dál zvyšuje).
-  const before = new Map(validateArmy(def, list, ctx).filter((i) => LIMIT_CODES.has(i.code)).map((i) => [limitKey(i), i.actual ?? 0]));
-  const after = validateArmy(def, { ...list, entries: [...list.entries, { unit: unitId }] }, ctx);
-  const fresh = after.find((i) => LIMIT_CODES.has(i.code) && (i.actual ?? 0) > (before.get(limitKey(i)) ?? -1));
+  const fresh = newLimitIssue(def, list, { ...list, entries: [...list.entries, { unit: unitId }] }, ctx);
   return { count, min, max, canAdd: !fresh, ...(fresh ? { blockedBy: fresh.code } : {}) };
 }
 

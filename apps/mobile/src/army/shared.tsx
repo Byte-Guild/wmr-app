@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import type { Unit } from "@wmr/data";
-import { armyReference, breakPoint, canAttach, offeredItems, unitAllowance } from "@wmr/core";
-import type { ArmyReference, RosterCopy, RosterLoadout, RosterUnit, UnitCard } from "@wmr/core";
-import { gradeLabel, issueText, SECTION_ORDER, sectionOf } from "../labels.ts";
+import { armyReference, breakPoint, offeredExtras, offeredItems, unitAllowance } from "@wmr/core";
+import type { ArmyReference, EquipmentBlock, RosterCopy, RosterLoadout, RosterUnit, UnitCard } from "@wmr/core";
+import { blockText, gradeLabel, issueText, SECTION_ORDER, sectionOf } from "../labels.ts";
 import type { SectionKey } from "../labels.ts";
 import { useNav } from "../nav.tsx";
 import { useSettings } from "../settings.tsx";
@@ -198,23 +197,28 @@ export function CopyRow({ unitName, copy, n, open, onToggle, update, editable = 
   );
 }
 
-/** Výběr jízdních zvířat, přídavků a předmětů pro jeden kus. */
-export function CopyEditor({ view, unit, index, update }: { view: ArmyView; unit: Unit; index: number; update: Update }) {
+/** Výběr jízdních zvířat, přídavků a předmětů pro jeden kus. Obsazená výbava je zašedlá a klepnutí řekne, kdo ji má. */
+export function CopyEditor({ view, index, update }: { view: ArmyView; index: number; update: Update }) {
   const { t } = useSettings();
+  const { notify } = useAppData();
   const { def, ctx, list } = view;
   const e = list.entries[index];
   if (!e) return null;
-  const extras = def.units.filter((u) => (u.kind === "mount" || u.kind === "addon") && canAttach(u, unit));
+  const extras = offeredExtras(def, ctx, list, index);
   const items = offeredItems(def, ctx, list, index);
+  const pick = (name: string, block: EquipmentBlock | undefined, toggle: () => void) => {
+    const blocked = block && blockText(t, block, name, view);
+    return { blocked, onPress: blocked ? () => notify(blocked) : toggle };
+  };
   return (
     <View style={{ gap: 8 }}>
       {extras.length > 0 && (
         <>
           <Txt v="label">{t("army.mounts").toUpperCase()}</Txt>
           <Row gap={6}>
-            {extras.map((x) => {
+            {extras.map(({ extra: x, block }) => {
               const on = e.extras?.includes(x.id) ?? false;
-              return <Pill key={x.id} label={`${on ? "✓ " : ""}${x.name} +${x.points}`} active={on} onPress={() => update((l) => toggleExtra(l, index, x))} />;
+              return <Pill key={x.id} label={`${on ? "✓ " : ""}${x.name} +${x.points}`} active={on} {...pick(x.name, block, () => update((l) => toggleExtra(l, index, x)))} />;
             })}
           </Row>
         </>
@@ -223,14 +227,14 @@ export function CopyEditor({ view, unit, index, update }: { view: ArmyView; unit
         <>
           <Txt v="label">{t("army.items").toUpperCase()}</Txt>
           <Row gap={6}>
-            {items.map(({ item, fit }) => {
+            {items.map(({ item, fit, block }) => {
               const on = e.items?.includes(item.id) ?? false;
               return (
                 <Pill
                   key={item.id}
                   label={`${on ? "✓ " : ""}${item.name} +${fit.points}${fit.variant ? ` (${gradeLabel(t, fit.variant)})` : ""}`}
                   active={on}
-                  onPress={() => update((l) => toggleItem(l, index, item.id))}
+                  {...pick(item.name, block, () => update((l) => toggleItem(l, index, item.id)))}
                 />
               );
             })}
@@ -245,7 +249,6 @@ export function CopyEditor({ view, unit, index, update }: { view: ArmyView; unit
 /** Kusy jednotky pod sebou; u každého koš a rozbalovací výběr výbavy (u jediného kusu rovnou otevřený). */
 export function CopyList({ view, r, update, framed }: { view: ArmyView; r: RosterUnit; update: Update; framed?: boolean }) {
   const { colors } = useSettings();
-  const unit = view.def.units.find((u) => u.id === r.card.id)!;
   const [open, setOpen] = useState<number | null>(null);
   const single = r.copies.length === 1;
   return (
@@ -257,7 +260,7 @@ export function CopyList({ view, r, update, framed }: { view: ArmyView; r: Roste
             <CopyRow unitName={r.card.name} copy={c} n={k + 1} open={isOpen} onToggle={single ? undefined : () => setOpen(isOpen ? null : c.index)} update={update} />
             {isOpen && (
               <View style={{ paddingBottom: 8 }}>
-                <CopyEditor view={view} unit={unit} index={c.index} update={update} />
+                <CopyEditor view={view} index={c.index} update={update} />
               </View>
             )}
           </>

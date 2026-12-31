@@ -86,6 +86,23 @@ export function effectiveCountsAs(regiment: RegimentUnit, armyId: string): Count
   return [...(replacing.length ? replacing : general), ...additional];
 }
 
+/** Omezené jednotky a nosiče, jejichž místo zabírají najaté Regiments of Renown: id → regimenty, které ho berou. */
+export function regimentSlots(def: ArmyDefinition, hired: RegimentUnit[]): Map<string, RegimentUnit[]> {
+  const slots = new Map<string, RegimentUnit[]>();
+  const take = (id: string, r: RegimentUnit) => slots.set(id, [...(slots.get(id) ?? []), r]);
+  for (const r of hired) {
+    for (const e of effectiveCountsAs(r, def.id)) {
+      if (e.rule === "unit" && e.unit && def.units.some((u) => u.id === e.unit)) take(e.unit, r);
+      else if (e.rule === "highestLimited" && e.category) {
+        const limited = categoryUnits(def, e.category).filter((u) => u.max !== null);
+        const best = limited.reduce<Unit | undefined>((b, u) => (!b || u.points > b.points ? u : b), undefined);
+        if (best) take(best.id, r);
+      }
+    }
+  }
+  return slots;
+}
+
 export function validateArmy(def: ArmyDefinition, list: ArmyList, ctx?: PackExtras): Issue[] {
   const regimentsDef = ctx?.regiments;
   const issues: Issue[] = [];
@@ -183,18 +200,11 @@ export function validateArmy(def: ArmyDefinition, list: ArmyList, ctx?: PackExtr
   }
 
   // "counts as": zabrané sloty omezených jednotek (jen pro kontrolu maxim)
-  const slots = new Map<string, number>();
+  const slots = regimentSlots(def, hired);
   const anyOfDemand = new Map<UnitCategory, RegimentUnit[]>();
   for (const r of hired) {
     for (const e of effectiveCountsAs(r, def.id)) {
-      if (e.rule === "unit" && e.unit && units.has(e.unit)) slots.set(e.unit, (slots.get(e.unit) ?? 0) + 1);
-      else if (e.rule === "highestLimited" && e.category) {
-        const limited = categoryUnits(def, e.category).filter((u) => u.max !== null);
-        const best = limited.reduce<Unit | undefined>((b, u) => (!b || u.points > b.points ? u : b), undefined);
-        if (best) slots.set(best.id, (slots.get(best.id) ?? 0) + 1);
-      } else if (e.rule === "anyOf" && e.category) {
-        anyOfDemand.set(e.category, [...(anyOfDemand.get(e.category) ?? []), r]);
-      }
+      if (e.rule === "anyOf" && e.category) anyOfDemand.set(e.category, [...(anyOfDemand.get(e.category) ?? []), r]);
     }
   }
 
@@ -205,7 +215,7 @@ export function validateArmy(def: ArmyDefinition, list: ArmyList, ctx?: PackExtr
 
   for (const u of def.units) {
     const n = counts.get(u.id) ?? 0;
-    const taken = slots.get(u.id) ?? 0;
+    const taken = slots.get(u.id)?.length ?? 0;
 
     if (u.type === "general") {
       if (n !== generals) issues.push({ code: "GENERAL_COUNT", unitId: u.id, required: generals, actual: n, message: `Army needs exactly ${generals} General${generals === 1 ? "" : "s"} (has ${n})` });
@@ -246,7 +256,7 @@ export function validateArmy(def: ArmyDefinition, list: ArmyList, ctx?: PackExtr
   for (const [category, who] of anyOfDemand) {
     const cands = categoryUnits(def, category);
     if (cands.some((u) => u.max === null)) continue;
-    const free = cands.reduce((s, u) => s + Math.max(0, u.max! * tiers - (counts.get(u.id) ?? 0) - (slots.get(u.id) ?? 0)), 0);
+    const free = cands.reduce((s, u) => s + Math.max(0, u.max! * tiers - (counts.get(u.id) ?? 0) - (slots.get(u.id)?.length ?? 0)), 0);
     if (cands.length && who.length > free) {
       issues.push({ code: "REGIMENT_NO_SLOT", unitId: who[free]?.id ?? who[0]!.id, required: free, actual: who.length, message: `${who.map((r) => r.name).join(", ")}: no free ${category} slot left in the army list` });
     }
