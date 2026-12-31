@@ -1,4 +1,4 @@
-import type { ArmyDefinition, Item, RegimentUnit, SpecialRule, Spell, Unit } from "@wmr/data";
+import type { ArmyDefinition, Item, RegimentsDefinition, RegimentUnit, SpecialRule, Spell, Unit } from "@wmr/data";
 import { findItem, isGeneralItem, itemFit } from "./items.ts";
 import type { PackExtras } from "./items.ts";
 import { entryPoints } from "./validate.ts";
@@ -76,7 +76,7 @@ export interface ArmyReference {
   cards: UnitCard[];
   /** Předměty a vylepšení použité v armádě. */
   items: ItemCard[];
-  /** Pravidla celé armády (bez čísla), a u najatých Regiments i jejich armádní pravidla. */
+  /** Pravidla celé armády (bez čísla). Obecná pravidla Regiments of Renown jsou na kartách regimentů. */
   armyRules: RuleView[];
 }
 
@@ -126,6 +126,11 @@ export function unitCard(unit: Unit, rules: SpecialRule[], count = 1): UnitCard 
   };
 }
 
+/** Id pravidel regimentu: nejdřív jeho vlastní, za nimi obecná pravidla všech Regiments of Renown (bez čísla). */
+export function regimentRuleIds(regiment: RegimentUnit, regiments: RegimentsDefinition): string[] {
+  return [...new Set([...(regiment.rules ?? []), ...regiments.rules.filter((r) => r.number === undefined).map((r) => r.id)])];
+}
+
 /**
  * Náhled všech jednotek, které jsou v armádě (včetně nosičů, přídavků a najatých Regiments), bez duplicit,
  * v pořadí, v jakém se poprvé objevily.
@@ -152,7 +157,7 @@ export function armyReference(def: ArmyDefinition, list: ArmyList, ctx?: PackExt
     const r = regimentsDef?.units.find((x) => x.id === id);
     return r ? [r] : [];
   });
-  for (const r of hired) cards.push({ ...unitCard(r, regimentsDef!.rules), regiment: true });
+  for (const r of hired) cards.push({ ...unitCard({ ...r, rules: regimentRuleIds(r, regimentsDef!) }, regimentsDef!.rules), regiment: true });
 
   const itemCards = new Map<string, ItemCard>();
   for (const e of list.entries) {
@@ -188,7 +193,6 @@ export function armyReference(def: ArmyDefinition, list: ArmyList, ctx?: PackExt
   }
 
   const armyRules = def.rules.filter((r) => r.number === undefined).map(ruleView);
-  if (hired.length && regimentsDef) armyRules.push(...regimentsDef.rules.filter((r) => r.number === undefined).map(ruleView));
   return { cards, items: [...itemCards.values()], armyRules };
 }
 

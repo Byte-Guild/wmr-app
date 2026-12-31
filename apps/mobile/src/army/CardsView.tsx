@@ -11,15 +11,15 @@ import { addEntry, removeOneOf, toggleRegiment } from "./edits.ts";
 import { AddUnitFab, ArmyFooter, CopyList, loadoutLabel, RuleNumber, StatChips, UnitRules, useHired, useKeepAwake, useLimitText, useSections } from "./shared.tsx";
 import type { Update } from "./shared.tsx";
 
-/** Společný rám karty jednotky i regimentu: název, cena, statistiky, čísla pravidel, výbava, limit a stepper. Bez `onToggle` se karta nerozbaluje. */
-function CardFrame({ r, count, limit, canAdd, open, onToggle, onMinus, onPlus, children }: { r: RosterUnit; count: number; limit: string; canAdd: boolean; open: boolean; onToggle?: () => void; onMinus: () => void; onPlus: () => void; children: React.ReactNode }) {
+/** Společný rám karty jednotky i regimentu: název, cena, statistiky, čísla pravidel, výbava, limit a stepper. */
+function CardFrame({ r, count, limit, canAdd, open, onToggle, onMinus, onPlus, children }: { r: RosterUnit; count: number; limit: string; canAdd: boolean; open: boolean; onToggle: () => void; onMinus: () => void; onPlus: () => void; children: React.ReactNode }) {
   const { t, colors } = useSettings();
   const gear = r.loadouts.filter((l) => l.names.length);
   const ruleNumbers = [...new Set([...r.card.rules, ...r.extraCards.flatMap((x) => x.rules)].flatMap((x) => (x.number !== undefined ? [x.number] : [])))];
   return (
     <Card style={{ padding: 0, gap: 0 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, paddingLeft: 12 }}>
-        <Pressable accessibilityRole={onToggle ? "button" : undefined} accessibilityState={onToggle ? { expanded: open } : undefined} disabled={!onToggle} onPress={onToggle} style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Row gap={6} style={{ flexWrap: "nowrap" }}>
             <UnitTypeIcon icon={r.card.icon} flying={r.flying} />
             <Txt v="bold" numberOfLines={2} style={{ flexShrink: 1 }}>
@@ -28,7 +28,7 @@ function CardFrame({ r, count, limit, canAdd, open, onToggle, onMinus, onPlus, c
             <Txt v="small" style={{ flexShrink: 0 }}>
               {r.card.points} {t("common.pointsShort")}
             </Txt>
-            {onToggle && <Icon name={open ? "chevronUp" : "chevronDown"} size={18} color={colors.muted} />}
+            <Icon name={open ? "chevronUp" : "chevronDown"} size={18} color={colors.muted} />
           </Row>
           <Row gap={4}>
             <StatChips card={r.card} />
@@ -71,7 +71,7 @@ function RegimentCardRow({ r, open, onToggle, update }: { r: RosterUnit; open: b
   const { t } = useSettings();
   const toggle = () => update((l) => toggleRegiment(l, r.card.id));
   return (
-    <CardFrame r={r} count={1} limit={t("army.max", { n: 1 })} canAdd={false} open={open} onToggle={r.card.rules.length ? onToggle : undefined} onMinus={toggle} onPlus={toggle}>
+    <CardFrame r={r} count={1} limit={t("army.max", { n: 1 })} canAdd={false} open={open} onToggle={onToggle} onMinus={toggle} onPlus={toggle}>
       <UnitRules r={r} />
     </CardFrame>
   );

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import type { SpecialRule, Unit } from "@wmr/data";
-import { armyTiers, formatArmour, unitAllowance, unitIcon } from "@wmr/core";
+import { armyTiers, formatArmour, regimentRuleIds, unitAllowance, unitIcon } from "@wmr/core";
 import { addEntry, toggleRegiment } from "../army/edits.ts";
 import { SECTION_ORDER, sectionOf, typeLabel } from "../labels.ts";
 import type { SectionKey } from "../labels.ts";
@@ -142,7 +142,7 @@ export function AddUnitScreen({ id }: { id: string }) {
               return (
                 <UnitRow
                   key={r.id}
-                  unit={r}
+                  unit={{ ...r, rules: ctx.regiments ? regimentRuleIds(r, ctx.regiments) : r.rules }}
                   rules={ctx.regiments?.rules ?? []}
                   count={hired ? 1 : 0}
                   min={null}

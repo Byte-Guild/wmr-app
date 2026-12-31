@@ -300,7 +300,7 @@ export function ArmyFooter({ view, showUnitRules }: { view: ArmyView; showUnitRu
     <>
       {ruled.length > 0 && <SectionTitle title={t("play.rules")} />}
       {ruled.map((c) => (
-        <Accordion key={c.id} title={c.name} meta={c.rules.map((r) => (r.number !== undefined ? `*${r.number}` : "")).join(" ")}>
+        <Accordion key={c.id} title={c.name} meta={c.rules.flatMap((r) => (r.number !== undefined ? [`*${r.number}`] : [])).join(" ")}>
           {c.rules.map((r) => (
             <RuleText key={r.id} rule={r} />
           ))}

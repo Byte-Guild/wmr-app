@@ -277,7 +277,7 @@ test("hired Regiments of Renown cannot carry items: no items in a regiment token
   assert.ok(validateArmy(army("dogs-of-war"), bad, ctx).some((i) => i.code === "UNKNOWN_UNIT"));
   // the rule is visible in the quick reference for hired regiments
   const ref = armyReference(army("dogs-of-war"), { ...mk("dogs-of-war", [{ unit: "char-general" }]), regiments: ["unit-birdmen-of-catrazza"] }, ctx);
-  assert.ok(ref.armyRules.some((r) => /cannot carry magic items/.test(r.summary)));
+  assert.ok(ref.cards.find((c) => c.regiment)!.rules.some((r) => /cannot carry magic items/.test(r.summary)));
 });
 
 test("general carrying rules come from the rules pack", () => {

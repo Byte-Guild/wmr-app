@@ -97,7 +97,7 @@ export function TableView({ id, view, update, header }: { id: string; view: Army
         {units.map((r, k) => {
           const gear = r.loadouts.filter((l) => l.names.length);
           const nums = [...new Set(r.card.rules.flatMap((x) => (x.number !== undefined ? [`*${x.number}`] : [])))];
-          const sub = [...nums, ...gear.map((l) => loadoutLabel(t, l, true))].join(" · ");
+          const sub = gear.map((l) => loadoutLabel(t, l, true)).join(" · ");
           return (
             <Pressable
               key={r.card.id}
@@ -110,8 +110,14 @@ export function TableView({ id, view, update, header }: { id: string; view: Army
                 <UnitTypeIcon icon={r.card.icon} flying={r.flying} size={18} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Txt v="bold" style={{ fontSize: 16 }} numberOfLines={2}>
+                <Txt v="bold" style={{ fontSize: 16 }}>
+                  {/* Pevná mezera: číslo pravidla nezůstane samo na dalším řádku. */}
                   {r.card.name}
+                  {nums.length > 0 && (
+                    <Txt v="small" color={colors.warnText}>
+                      {`\u00a0${nums.join(" · ")}`}
+                    </Txt>
+                  )}
                 </Txt>
                 {sub ? (
                   <Txt v="small" color={colors.warnText}>

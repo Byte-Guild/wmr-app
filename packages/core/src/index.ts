@@ -6,7 +6,7 @@ export { requiredEntries, unitAllowance } from "./limits.ts";
 export { armyListText } from "./text.ts";
 export { AUTO_NAME_MARK, pickArmyName } from "./armyName.ts";
 export type { UnitAllowance } from "./limits.ts";
-export { armyReference, armyRoster, armyLibrary, armyMagic, spellView, unitCard, ruleView, formatArmour } from "./cards.ts";
+export { armyReference, armyRoster, armyLibrary, armyMagic, spellView, unitCard, regimentRuleIds, ruleView, formatArmour } from "./cards.ts";
 export type { ArmyReference, ArmyLibrary, RosterCopy, RosterLoadout, RosterUnit, ArmyMagic, SpellView, UnitCard, ItemCard, RuleView } from "./cards.ts";
 export { encodeArmy, decodeArmy, importArmy, ShareCodeError, SHARE_PREFIX, nowTimestamp, isTimestamp } from "./share.ts";
 export { PackManager, PackError, PACK_TYPES, packRef, parsePackRef, parseIndex, resolveArmy, resolvePackUrl, isCompatible } from "./packs.ts";
