@@ -37,7 +37,7 @@ function UnitSheet({ view, r, onClose, update }: { view: ArmyView; r: RosterUnit
         />
       </Row>
       <Row gap={4}>
-        <StatChips card={r.card} />
+        <StatChips card={r.card} detail />
       </Row>
       <UnitRules r={r} />
       {!regiment && (
