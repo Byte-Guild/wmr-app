@@ -15,6 +15,8 @@ export type EquipmentBlock =
 export interface OfferedItem {
   item: Item;
   fit: ItemFit;
+  /** Nesené obecné předměty, které výběr tohoto předmětu nahradí (nositel jich víc mít nesmí). */
+  replaces?: string[];
   block?: EquipmentBlock;
 }
 
@@ -37,8 +39,9 @@ function takenByOthers(def: ArmyDefinition, ctx: PackExtras | undefined, list: A
 }
 
 /**
- * Předměty, které UI ukáže k výběru záznamu `index`: eligibleItems bez obecných předmětů nad rámec toho, kolik jich
- * nositel smí mít (maxPerHost). Předmět, který už používá někdo jiný a víckrát v armádě být nesmí, má `block`.
+ * Předměty, které UI ukáže k výběru záznamu `index` (eligibleItems). Předmět, který už používá někdo jiný a víckrát
+ * v armádě být nesmí, má `block`. Nese-li nositel tolik obecných předmětů, kolik smí (maxPerHost), další volný
+ * obecný předmět má `replaces`: výběrem se vymění za nejdéle nesený.
  * Předměty, které záznam už nese, jsou vždy volné, aby šly odebrat.
  */
 export function offeredItems(def: ArmyDefinition, ctx: PackExtras | undefined, list: ArmyList, index: number): OfferedItem[] {
@@ -49,18 +52,20 @@ export function offeredItems(def: ArmyDefinition, ctx: PackExtras | undefined, l
   const generalCarried = carried.filter((id) => {
     const item = findItem(def, ctx, id);
     return item !== undefined && isGeneralItem(def, item);
-  }).length;
-  return eligibleItems(def, ctx, entry).flatMap(({ item, fit }): OfferedItem[] => {
-    if (carried.includes(item.id)) return [{ item, fit }];
+  });
+  const over = generalCarried.length + 1 - maxPerHost;
+  const replaces = over > 0 ? generalCarried.slice(0, over) : undefined;
+  return eligibleItems(def, ctx, entry).map(({ item, fit }): OfferedItem => {
+    if (carried.includes(item.id)) return { item, fit };
     let block: EquipmentBlock | undefined;
     if (isGeneralItem(def, item)) {
-      if (generalCarried >= maxPerHost) return [];
       const entries = list.entries.flatMap((e, j) => (j !== index && e.items?.includes(item.id) ? [j] : []));
       if (uniqueGeneralItems(ctx) && entries.length) block = { reason: "taken", entries, regiments: [], max: 1 };
+      else if (replaces) return { item, fit, replaces };
     } else {
       block = takenByOthers(def, ctx, list, index, item.id, (e) => ({ ...e, items: [...(e.items ?? []), item.id] }));
     }
-    return [{ item, fit, ...(block ? { block } : {}) }];
+    return { item, fit, ...(block ? { block } : {}) };
   });
 }
 

@@ -15,13 +15,25 @@ test("a general item carried elsewhere stays offered but blocked, with its carri
   assert.deepEqual(items(l, 2).get("item-sword-of-might"), taken([1]));
   assert.equal(items(l, 2).get("item-battle-banner"), undefined);
   assert.ok(items(l, 2).has("item-battle-banner"));
-  // the carrier can still take it off, and is not shown a second general item
-  assert.deepEqual([...items(l, 1)], [["item-sword-of-might", undefined]]);
+  // the carrier can still take it off
+  assert.ok(items(l, 1).has("item-sword-of-might"));
+  assert.equal(items(l, 1).get("item-sword-of-might"), undefined);
   // what a unit may never carry is still not shown, even when someone else has it
   assert.ok(!items(l, 3).has("item-sword-of-might"));
-  // a general who already has a general item is not shown the one used by the knights
-  const full = mk("empire", [{ unit: "char-general", items: ["item-crown-of-command"] }, l.entries[1]!]);
-  assert.ok(!items(full, 0).has("item-sword-of-might"));
+});
+
+test("a carrier of a general item sees the others: free ones replace it, used ones stay blocked", () => {
+  const empire = findArmy(BUNDLED_ARMIES, "empire")!;
+  const l = mk("empire", [{ unit: "char-general", items: ["item-crown-of-command"] }, { unit: "unit-knights", items: ["item-sword-of-might"] }]);
+  const offered = new Map(offeredItems(empire, ctx, l, 0).map((o) => [o.item.id, o]));
+  assert.equal(offered.get("item-crown-of-command")!.replaces, undefined);
+  assert.deepEqual(offered.get("item-sword-of-destruction")!.replaces, ["item-crown-of-command"]);
+  assert.deepEqual(offered.get("item-sword-of-might")!.block, taken([1]));
+  // army items do not take the general item's place, and general items do not replace army items
+  const hero = mk("dwarfs", [{ unit: "char-hero", items: ["item-oathstone", "item-sword-of-might"] }, { unit: "char-hero", items: ["item-sword-of-destruction"] }], 2000);
+  const dwarf = new Map(offeredItems(findArmy(BUNDLED_ARMIES, "dwarfs")!, ctx, hero, 0).map((o) => [o.item.id, o.replaces]));
+  assert.deepEqual(dwarf.get("item-sword-of-fate"), ["item-sword-of-might"]);
+  assert.equal(offeredItems(findArmy(BUNDLED_ARMIES, "dwarfs")!, ctx, mk("dwarfs", [{ unit: "char-hero", items: ["item-sword-of-might"] }]), 0).find((o) => o.item.id === "item-oathstone")!.replaces, undefined);
 });
 
 test("an army item at its limit is blocked for the others", () => {

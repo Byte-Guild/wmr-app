@@ -227,14 +227,14 @@ export function CopyEditor({ view, index, update }: { view: ArmyView; index: num
         <>
           <Txt v="label">{t("army.items").toUpperCase()}</Txt>
           <Row gap={6}>
-            {items.map(({ item, fit, block }) => {
+            {items.map(({ item, fit, block, replaces }) => {
               const on = e.items?.includes(item.id) ?? false;
               return (
                 <Pill
                   key={item.id}
                   label={`${on ? "✓ " : ""}${item.name} +${fit.points}${fit.variant ? ` (${gradeLabel(t, fit.variant)})` : ""}`}
                   active={on}
-                  {...pick(item.name, block, () => update((l) => toggleItem(l, index, item.id)))}
+                  {...pick(item.name, block, () => update((l) => toggleItem(l, index, item.id, replaces)))}
                 />
               );
             })}

@@ -16,11 +16,12 @@ export const toggleExtra = (list: ArmyList, index: number, extra: Unit): Partial
   }),
 });
 
-export const toggleItem = (list: ArmyList, index: number, itemId: string): Partial<ArmyList> => ({
+/** Přidá nebo odebere předmět; `replaces` = nesené předměty, které přidávaný předmět nahradí. */
+export const toggleItem = (list: ArmyList, index: number, itemId: string, replaces: string[] = []): Partial<ArmyList> => ({
   entries: list.entries.map((e, j) => {
     if (j !== index) return e;
     const has = e.items?.includes(itemId);
-    const items = has ? e.items!.filter((x) => x !== itemId) : [...(e.items ?? []), itemId];
+    const items = has ? e.items!.filter((x) => x !== itemId) : [...(e.items ?? []).filter((x) => !replaces.includes(x)), itemId];
     const { items: _old, ...rest } = e;
     return items.length ? { ...rest, items } : rest;
   }),

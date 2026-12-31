@@ -205,17 +205,15 @@ test("eligibleItems lists what a record may carry, with the price for that host"
   assert.ok(he.includes("item-crown-of-command") && !he.includes("item-orb-of-majesty") && !he.includes("item-sceptre-of-sovereignty"));
 });
 
-test("offeredItems: a general item only once per army, one general item per host, army items by their own rules", () => {
+test("offeredItems: a host sees everything it may carry, with or without an item", () => {
   const dwarfs = army("dwarfs");
   const offered = (entries: ArmyEntry[], index: number) => offeredItems(dwarfs, ctx, mk("dwarfs", entries), index).map((e) => e.item.id);
   // an empty Hero is offered both general items and the Oathstone
   const empty = offered([{ unit: "char-hero" }], 0);
   assert.ok(empty.includes("item-sword-of-might") && empty.includes("item-oathstone"));
   assert.deepEqual(empty, eligibleItems(dwarfs, ctx, { unit: "char-hero" }).map((e) => e.item.id));
-  // a Hero with a general item keeps it (to remove it) but is offered no other general item; the Oathstone stays
-  const one = offered([{ unit: "char-hero", items: ["item-sword-of-might"] }], 0);
-  assert.ok(one.includes("item-sword-of-might") && one.includes("item-oathstone"));
-  assert.ok(one.every((id) => id === "item-sword-of-might" || !findItem(dwarfs, ctx, id) || dwarfs.items?.some((i) => i.id === id)));
+  // a Hero with a general item sees the same choice, so the item can be swapped
+  assert.deepEqual(offered([{ unit: "char-hero", items: ["item-sword-of-might"] }], 0), empty);
   // the army upgrade does not take the magic item slot
   assert.ok(offered([{ unit: "char-hero", items: ["item-oathstone"] }], 0).includes("item-sword-of-might"));
   // out-of-range index
