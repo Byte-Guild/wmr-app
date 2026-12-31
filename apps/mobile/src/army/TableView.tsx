@@ -112,7 +112,12 @@ export function TableView({ id, view, update, header }: { id: string; view: Army
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Txt v="bold" style={{ fontSize: 16 }}>
                   {/* Pevná mezera: číslo pravidla nezůstane samo na dalším řádku. */}
-                  {[r.card.name, ...nums].join("\u00a0")}
+                  {r.card.name}
+                  {nums.length > 0 && (
+                    <Txt v="small" color={colors.warnText}>
+                      {`\u00a0${nums.join(" · ")}`}
+                    </Txt>
+                  )}
                 </Txt>
                 {sub ? (
                   <Txt v="small" color={colors.warnText}>
