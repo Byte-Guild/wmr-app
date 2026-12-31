@@ -398,6 +398,8 @@ export function PillGroup({ options, tip }: { options: PillOption[]; tip: Return
 }
 
 const ARROW = 7;
+/** Zlatý lem bubliny; zatím vypnutý, zapne se přepnutím na true. */
+const BUBBLE_BORDER: boolean = false;
 
 /** Bublina se šipkou dolů na `center`; do stran nepřesáhne `areaWidth`. Je-li nad horním okrajem posuvného obsahu, obsah se k ní posune. */
 function Bubble({ text, center, bottom, areaWidth }: { text: string; center: number; bottom: number; areaWidth: number }) {
@@ -415,12 +417,12 @@ function Bubble({ text, center, bottom, areaWidth }: { text: string; center: num
       // Do změření šířky je průhledná, aby neposkočila.
       style={{ position: "absolute", left: 0, right: 0, bottom, alignItems: "flex-start", opacity: w ? 1 : 0 }}
     >
-      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginLeft: left, marginRight: w ? -left : 0, maxWidth: Math.min(360, areaWidth), backgroundColor: colors.text, borderWidth: 1, borderColor: colors.gold, borderRadius: RADIUS, paddingHorizontal: 12, paddingVertical: 8 }}>
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginLeft: left, marginRight: w ? -left : 0, maxWidth: Math.min(360, areaWidth), backgroundColor: colors.text, borderWidth: BUBBLE_BORDER ? 1 : 0, borderColor: colors.gold, borderRadius: RADIUS, paddingHorizontal: 12, paddingVertical: 8 }}>
         <Txt v="medium" color={colors.bg} style={{ fontSize: 15 }}>
           {text}
         </Txt>
       </View>
-      <View style={{ marginLeft: center - ARROW, width: 0, height: 0, borderLeftWidth: ARROW, borderRightWidth: ARROW, borderTopWidth: ARROW, borderLeftColor: "transparent", borderRightColor: "transparent", borderTopColor: colors.gold }} />
+      <View style={{ marginLeft: center - ARROW, width: 0, height: 0, borderLeftWidth: ARROW, borderRightWidth: ARROW, borderTopWidth: ARROW, borderLeftColor: "transparent", borderRightColor: "transparent", borderTopColor: colors.text }} />
     </View>
   );
 }
