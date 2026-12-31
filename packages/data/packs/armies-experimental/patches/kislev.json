@@ -7,6 +7,8 @@
       "kind": "troop",
       "type": "artillery",
       "attacks": "1/2+ bounce",
+      "move": "20",
+      "range": 40,
       "hits": 2,
       "armour": null,
       "command": null,

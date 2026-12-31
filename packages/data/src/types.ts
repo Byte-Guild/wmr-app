@@ -28,6 +28,13 @@ export interface Unit {
   type: string;
   /** Útoky tak, jak jsou v knize: "3", "3/1" (boj/střelba), "+2" (postavy). */
   attacks: string;
+  /**
+   * Pohyb plným tempem v cm: "20", u Pump Wagon "1D6x10". U nosiče pohyb, který dá jezdci (létající 100, War Altar 30);
+   * chybí, když ho nosič nemění, a u přídavků (pohybují se s jednotkou). Starší balíčky pole nemají.
+   */
+  move?: string;
+  /** Největší dostřel v cm; jen jednotky a přídavky se střeleckým útokem ("3/1"). */
+  range?: number;
   hits: number | null;
   /** Hodnota zbroje N+ (např. 6 = 6+). null = bez zbroje. */
   armour: number | null;
@@ -143,6 +150,8 @@ export interface Item {
   max?: number | null;
   /** Bonus k útokům tak, jak je v knize ("+1"); jen informativní. */
   attacks?: string;
+  /** Pohyb nositele v cm, pokud ho předmět mění (např. "100" u Daemonic Wings). */
+  move?: string;
   /** Role, které nositel získá (např. "wizard" u Tzariny), takže smí nést předměty pro Wizardy. */
   grantsRoles?: string[];
   /** Obecné předměty: shrnutí vlastními slovy. */

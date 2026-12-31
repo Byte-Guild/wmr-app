@@ -104,11 +104,11 @@ export function Summary({ view, right }: { view: ArmyView; right?: React.ReactNo
   );
 }
 
-/** Malá dlaždice se statistikou ("ÚT. 3"). */
-export function StatChip({ label, value }: { label: string; value: string }) {
+/** Malá dlaždice se statistikou ("ÚT. 3"); `light` = světlé pozadí jako karty. */
+export function StatChip({ label, value, light }: { label: string; value: string; light?: boolean }) {
   const { colors } = useSettings();
   return (
-    <View style={{ minWidth: 40, alignItems: "center", backgroundColor: colors.bg, borderWidth: 1, borderColor: colors.subtle, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }}>
+    <View style={{ minWidth: 40, alignItems: "center", backgroundColor: light ? colors.card : colors.bg, borderWidth: 1, borderColor: light ? colors.border : colors.subtle, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }}>
       <Txt v="label" color={colors.muted} style={{ fontSize: 10 }}>
         {label.toUpperCase()}
       </Txt>
@@ -119,22 +119,26 @@ export function StatChip({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** Statistiky jednotky jako dlaždice: postavy velení a útok, ostatní útok / zásahy / zbroj. */
-export function statChips(t: ReturnType<typeof useSettings>["t"], c: UnitCard): { label: string; value: string }[] {
-  if (c.kind === "character") return [{ label: t("statShort.command"), value: c.command }, { label: t("statShort.attacks"), value: c.attacks }];
+/** Statistiky jednotky jako dlaždice: postavy velení a útok, ostatní útok / zásahy / zbroj. `detail` přidá pohyb (první) a u střeleckých dostřel (za útokem). */
+export function statChips(t: ReturnType<typeof useSettings>["t"], c: UnitCard, detail = false): { label: string; value: string }[] {
+  const move = detail && c.move ? [{ label: t("statShort.move"), value: c.move }] : [];
+  if (c.kind === "character") return [...move, { label: t("statShort.command"), value: c.command }, { label: t("statShort.attacks"), value: c.attacks }];
   return [
+    ...move,
     { label: t("statShort.attacks"), value: c.attacks },
+    ...(detail && c.range ? [{ label: t("statShort.range"), value: c.range }] : []),
     { label: t("statShort.hits"), value: c.hits },
     { label: t("statShort.armour"), value: c.armour },
   ];
 }
 
-export function StatChips({ card }: { card: UnitCard }) {
+/** `detail` = panel s detailem jednotky v tabulkovém vzhledu: světlé dlaždice, navíc pohyb a dostřel. */
+export function StatChips({ card, detail }: { card: UnitCard; detail?: boolean }) {
   const { t } = useSettings();
   return (
     <>
-      {statChips(t, card).map((s) => (
-        <StatChip key={s.label} label={s.label} value={s.value} />
+      {statChips(t, card, detail).map((s) => (
+        <StatChip key={s.label} label={s.label} value={s.value} light={detail} />
       ))}
     </>
   );

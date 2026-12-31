@@ -34,7 +34,11 @@ export interface UnitCard {
   /** Kolikrát je jednotka v armádě. */
   count: number;
   points: number;
+  /** "20 cm", "1D6×10 cm"; v soupisce i s nosiči kusů ("60/100 cm"). Chybí, když ho balíček neuvádí. */
+  move?: string;
   attacks: string;
+  /** Dostřel "30 cm"; jen u střeleckých jednotek. */
+  range?: string;
   hits: string;
   /** "5+", "-" (bez zbroje), "-/5+" (stojan přidaný k jednotce: bez zbroje / se zbrojí 5+). */
   armour: string;
@@ -103,6 +107,12 @@ export function ruleView(rule: SpecialRule): RuleView {
   };
 }
 
+/** Pohyb k zobrazení; víc různých hodnot (kusy s různými nosiči) od nejmenší: "60/100 cm". */
+function moveLabel(moves: string[]): string {
+  const sorted = [...new Set(moves)].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  return `${sorted.join("/").replaceAll("x", "×")} cm`;
+}
+
 export function unitCard(unit: Unit, rules: SpecialRule[], count = 1): UnitCard {
   const byId = new Map(rules.map((r) => [r.id, r]));
   return {
@@ -112,7 +122,9 @@ export function unitCard(unit: Unit, rules: SpecialRule[], count = 1): UnitCard 
     type: unit.type,
     count,
     points: unit.points,
+    ...(unit.move !== undefined ? { move: moveLabel([unit.move]) } : {}),
     attacks: unit.attacks,
+    ...(unit.range !== undefined ? { range: `${unit.range} cm` } : {}),
     hits: unit.hits === null ? "-" : String(unit.hits),
     armour: formatArmour(unit),
     command: unit.command === null ? "-" : String(unit.command),
@@ -318,8 +330,13 @@ export function armyRoster(def: ArmyDefinition, list: ArmyList, ctx?: PackExtras
   const out: RosterUnit[] = [];
   for (const u of def.units) {
     const copies: RosterCopy[] = [];
+    const moves: string[] = [];
     list.entries.forEach((e, index) => {
       if (e.unit !== u.id) return;
+      // Nosič nebo vylepšení může pohyb postavy změnit (létající 100 cm, War Altar 30 cm).
+      const changed = [...(e.extras ?? []).map((id) => units.get(id)?.move), ...(e.items ?? []).map((id) => findItem(def, ctx, id)?.move)];
+      const move = changed.find((m) => m !== undefined) ?? u.move;
+      if (move !== undefined) moves.push(move);
       copies.push({
         index,
         points: entryPoints(def, e, ctx),
@@ -340,7 +357,7 @@ export function armyRoster(def: ArmyDefinition, list: ArmyList, ctx?: PackExtras
     const loadouts = [...groups.values()].sort((a, b) => Number(a.names.length === 0) - Number(b.names.length === 0));
     const extraIds = [...new Set(copies.flatMap((c) => c.extras.map((x) => x.id)))];
     out.push({
-      card: unitCard(u, def.rules, copies.length),
+      card: { ...unitCard(u, def.rules, copies.length), ...(moves.length ? { move: moveLabel(moves) } : {}) },
       points: copies.reduce((s, c) => s + c.points, 0),
       copies,
       loadouts,
