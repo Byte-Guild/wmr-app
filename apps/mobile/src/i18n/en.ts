@@ -184,6 +184,8 @@ export const en = {
   "stat.count": "No.",
   "stat.unit": "Unit",
   "stat.type": "Type",
+  "statShort.move": "Move",
+  "statShort.range": "Range",
   "statShort.attacks": "Att",
   "statShort.hits": "Hits",
   "statShort.armour": "Arm",

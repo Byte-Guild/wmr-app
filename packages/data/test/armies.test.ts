@@ -188,3 +188,26 @@ test("spells: a broken spell is reported", () => {
   assert.match(errors, /voice: spell id must/);
   assert.match(errors, /duplicate spell id spell-weird-enchantment/);
 });
+
+test("every unit and character has its move, every shooting unit its range", () => {
+  for (const a of BUNDLED_ARMIES.armies) {
+    for (const u of a.units) {
+      const where = `${a.id}/${u.id}`;
+      if (u.kind === "troop" || u.kind === "character") assert.ok(u.move, `${where} move`);
+      if (u.flying) assert.equal(u.move, "100", `${where} flies`);
+      const shoots = (u.kind === "troop" || u.kind === "addon") && u.attacks.includes("/");
+      assert.equal(u.range !== undefined, shoots, `${where} range`);
+    }
+  }
+  for (const u of BUNDLED_ARMIES.regiments!.units) {
+    assert.ok(u.move, `${u.id} move`);
+    assert.equal(u.range !== undefined, u.attacks.includes("/"), `${u.id} range`);
+  }
+  const stats = (a: string, id: string) => [unit(a, id).move, unit(a, id).range];
+  assert.deepEqual(stats("bretonnia", "unit-squires"), ["30", 30]);
+  assert.deepEqual(stats("bretonnia", "unit-trebuchet"), ["10", 80]);
+  assert.deepEqual(stats("empire", "unit-pistoliers"), ["30", 15]);
+  assert.deepEqual(stats("dogs-of-war", "unit-galloper-guns"), ["20", 40]);
+  assert.deepEqual(stats("goblins", "unit-pump-wagon"), ["1D6x10", undefined]);
+  assert.deepEqual(stats("empire", "mount-war-altar"), ["30", undefined]);
+});

@@ -185,6 +185,8 @@ export const cs: Record<MessageKey, Message> = {
   "stat.count": "Ks",
   "stat.unit": "Jednotka",
   "stat.type": "Typ",
+  "statShort.move": "Pohyb",
+  "statShort.range": "Dostřel",
   "statShort.attacks": "Út.",
   "statShort.hits": "Zás.",
   "statShort.armour": "Zbr.",

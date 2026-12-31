@@ -21,6 +21,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isNumOrNull = (v: unknown): boolean => v === null || isNum(v);
+/** Pohyb v cm: "20" nebo náhodný "1D6x10". */
+const isMove = (v: unknown): boolean => isStr(v) && /^([1-9]\d*D\d+x)?[1-9]\d*$/.test(v);
 const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every(isStr);
 
 /** Tvar podmínky nositele předmětu. */
@@ -58,6 +60,7 @@ function itemShapeErrors(it: unknown, path: string): string[] {
   for (const k of ["excludeArmies", "grantsRoles", "rules"]) if (it[k] !== undefined && !isStrArr(it[k])) e.push(`${path}.${k} must be string[]`);
   for (const k of ["min", "max"]) if (it[k] !== undefined && !isNumOrNull(it[k])) e.push(`${path}.${k} must be a number or null`);
   for (const k of ["attacks", "summary"]) if (it[k] !== undefined && !isStr(it[k])) e.push(`${path}.${k} must be a string`);
+  if (it.move !== undefined && !isMove(it.move)) e.push(`${path}.move must be a distance like "20" or "1D6x10"`);
   if (it.page !== undefined && !isNum(it.page)) e.push(`${path}.page must be a number`);
   return e;
 }
@@ -90,6 +93,8 @@ function armyShapeErrors(a: unknown): string[] {
       if (!isStr(u.kind) || !KINDS.includes(u.kind)) e.push(`${p}.kind invalid`);
       for (const k of ["hits", "armour", "command", "min", "max"]) if (!isNumOrNull(u[k])) e.push(`${p}.${k} must be a number or null`);
       if (u.armourAlt !== undefined && !isNumOrNull(u.armourAlt)) e.push(`${p}.armourAlt must be a number or null`);
+      if (u.move !== undefined && !isMove(u.move)) e.push(`${p}.move must be a distance like "20" or "1D6x10"`);
+      if (u.range !== undefined && !(isNum(u.range) && u.range > 0)) e.push(`${p}.range must be a positive number (cm)`);
       for (const k of ["terror", "flying", "noItems"]) if (u[k] !== undefined && typeof u[k] !== "boolean") e.push(`${p}.${k} must be a boolean`);
       if (u.itemRoles !== undefined && !isStrArr(u.itemRoles)) e.push(`${p}.itemRoles must be string[]`);
       if (!isNum(u.points)) e.push(`${p}.points must be a number`);

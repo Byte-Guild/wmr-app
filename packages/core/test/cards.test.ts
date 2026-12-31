@@ -118,3 +118,20 @@ test("armyRoster: copies of a unit with their own equipment, grouped into loadou
   const halb = roster.find((r) => r.card.id === "unit-halberdiers")!;
   assert.deepEqual(halb.loadouts, [{ names: [], count: 2 }]);
 });
+
+test("move and range: shown with units, mounts and upgrades change the move of characters", () => {
+  const ctx = packContext(BUNDLED_RULES, BUNDLED_ARMIES);
+  const move = (id: string, entries: ArmyList["entries"]) => armyRoster(army(id), mk(id, entries), ctx)[0]!.card.move;
+  const squires = armyRoster(army("bretonnia"), mk("bretonnia", [{ unit: "unit-squires" }]), ctx)[0]!.card;
+  assert.deepEqual([squires.move, squires.range], ["30 cm", "30 cm"]);
+  const knights = armyRoster(army("empire"), mk("empire", [{ unit: "unit-knights" }]), ctx)[0]!.card;
+  assert.equal(knights.range, undefined);
+  assert.equal(move("goblins", [{ unit: "unit-pump-wagon" }]), "1D6×10 cm");
+  assert.equal(move("empire", [{ unit: "char-hero" }]), "60 cm");
+  assert.equal(move("empire", [{ unit: "char-hero", extras: ["mount-griffon"] }, { unit: "char-hero" }]), "60/100 cm");
+  assert.equal(move("empire", [{ unit: "char-wizard", extras: ["mount-war-altar"] }]), "30 cm");
+  assert.equal(move("daemons", [{ unit: "char-daemon-sorcerer", items: ["item-daemonic-wings"] }]), "100 cm");
+  // starší stažený balíček bez pohybu
+  const { move: _m, ...old } = army("empire").units.find((u) => u.id === "unit-knights")!;
+  assert.equal(unitCard(old, []).move, undefined);
+});
