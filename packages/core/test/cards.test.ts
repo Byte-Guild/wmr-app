@@ -44,7 +44,7 @@ test("reference lists every used unit once with count, extras and their rules", 
   for (const r of griffon.rules) assert.ok(r.summary.length > 0 && r.pageLabel, r.id);
 });
 
-test("reference includes hired regiments with their rules and the regiments army rules", () => {
+test("reference includes hired regiments with their own rules first, then the general regiment rules", () => {
   const e = army("empire");
     const ref = armyReference(e, mk("empire", [{ unit: "char-general" }]), packContext(BUNDLED_RULES, BUNDLED_ARMIES));
   assert.equal(ref.cards.some((c) => c.regiment), false);
@@ -53,7 +53,8 @@ test("reference includes hired regiments with their rules and the regiments army
   assert.equal(pirazzo.regiment, true);
   assert.equal(pirazzo.rules[0]!.label, "*1 Pikemen");
   assert.equal(pirazzo.rules[0]!.pageLabel, "p. 85");
-  assert.ok(hired.armyRules.some((r) => r.label === "Led by the Hero"));
+  assert.deepEqual(pirazzo.rules.map((r) => r.id), ["pikemen", "for-hire", "led-by-the-hero", "independent-and-exclusive"]);
+  assert.deepEqual(hired.armyRules, ref.armyRules);
 });
 
 test("unknown ids are skipped instead of throwing", () => {
