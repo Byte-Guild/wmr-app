@@ -196,8 +196,6 @@ export const en = {
   "add.inArmy": "in army: {n}",
   "add.blocked": "Grey units cannot be added: their maximum is used up.",
   "add.added": "Added {name}.",
-  "add.hire": "Hire",
-  "add.hired": "Hired",
   "add.regimentsHint": "Up to {n} per full 1000 points. Only regiments your army may hire are listed.",
   "add.noRegiments": "This army cannot hire Regiments of Renown.",
 

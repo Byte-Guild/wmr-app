@@ -14,7 +14,7 @@ import { RADIUS } from "../theme.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Accordion, ItemBody, itemMeta, RuleText } from "../ui/rules.tsx";
 import { Badge, Button, Card, IconButton, Pill, Row, SectionTitle, Sheet, Txt } from "../ui/kit.tsx";
-import { removeEntry, toggleExtra, toggleItem, toggleRegiment } from "./edits.ts";
+import { removeEntry, toggleExtra, toggleItem } from "./edits.ts";
 
 // Společné části detailu armády pro všechny tři vzhledy (karty, hra/úpravy, tabulka).
 
@@ -285,30 +285,19 @@ export function UnitRules({ r }: { r: RosterUnit }) {
   );
 }
 
-/** Najaté Regiments of Renown, předměty v armádě a armádní pravidla (pod seznamem jednotek). */
-export function ArmyFooter({ view, update, editable = true, showUnitRules }: { view: ArmyView; update: Update; editable?: boolean; showUnitRules?: boolean }) {
-  const { t, colors } = useSettings();
+/** Najaté Regiments of Renown ve tvaru řádku soupisky: jeden kus bez výbavy. */
+export function useHired(view: ArmyView): RosterUnit[] {
   const ref = useReference(view);
-  const hired = ref.cards.filter((c) => c.regiment);
-  const ruled = showUnitRules ? ref.cards.filter((c) => c.rules.length) : hired.filter((c) => c.rules.length);
+  return useMemo(() => ref.cards.filter((c) => c.regiment).map((card) => ({ card, points: card.points, copies: [], loadouts: [], extraCards: [], flying: card.flying })), [ref]);
+}
+
+/** Předměty v armádě a armádní pravidla (pod seznamem jednotek), v režimu Hra i pravidla jednotek. */
+export function ArmyFooter({ view, showUnitRules }: { view: ArmyView; showUnitRules?: boolean }) {
+  const { t } = useSettings();
+  const ref = useReference(view);
+  const ruled = showUnitRules ? ref.cards.filter((c) => c.rules.length) : [];
   return (
     <>
-      {hired.length > 0 && (
-        <View style={{ gap: 8 }}>
-          <SectionTitle title={t("section.regiments")} right={`${hired.reduce((s, r) => s + r.points, 0)} ${t("common.pointsShort")}`} />
-          {hired.map((r) => (
-            <Card key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Txt v="bold">{r.name}</Txt>
-                <Row gap={4}>
-                  <StatChips card={r} />
-                </Row>
-              </View>
-              {editable && <IconButton icon="trash" color={colors.badText} label={`${t("army.removeThis")} ${r.name}`} onPress={() => update((l) => toggleRegiment(l, r.id))} />}
-            </Card>
-          ))}
-        </View>
-      )}
       {ruled.length > 0 && <SectionTitle title={t("play.rules")} />}
       {ruled.map((c) => (
         <Accordion key={c.id} title={c.name} meta={c.rules.map((r) => (r.number !== undefined ? `*${r.number}` : "")).join(" ")}>

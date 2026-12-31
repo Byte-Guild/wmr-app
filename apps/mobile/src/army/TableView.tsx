@@ -8,38 +8,44 @@ import type { ArmyView } from "../state.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { UnitTypeIcon } from "../ui/UnitTypeIcon.tsx";
 import { Body, Card, Row, SectionTitle, Sheet, Stepper, Txt } from "../ui/kit.tsx";
-import { addEntry, removeOneOf } from "./edits.ts";
-import { AddUnitFab, ArmyFooter, CopyList, loadoutLabel, StatChips, UnitRules, useKeepAwake, useLimitText, useSections } from "./shared.tsx";
+import { addEntry, removeOneOf, toggleRegiment } from "./edits.ts";
+import { AddUnitFab, ArmyFooter, CopyList, loadoutLabel, StatChips, UnitRules, useHired, useKeepAwake, useLimitText, useSections } from "./shared.tsx";
 import type { Update } from "./shared.tsx";
 
-/** Spodní panel s detailem jednotky: počet, statistiky, pravidla a kusy s výbavou. */
+/** Spodní panel s detailem jednotky: počet, statistiky, pravidla a kusy s výbavou (regiment je jen jeden a výbavu nemá). */
 function UnitSheet({ view, r, onClose, update }: { view: ArmyView; r: RosterUnit | undefined; onClose: () => void; update: Update }) {
   const { t } = useSettings();
   const limit = useLimitText(view, r?.card.id ?? "");
   if (!r) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
-  const unit = view.def.units.find((u) => u.id === r.card.id)!;
+  const { id, regiment } = r.card;
+  const unit = view.def.units.find((u) => u.id === id);
+  const toggle = () => update((l) => toggleRegiment(l, id));
   return (
     <Sheet visible onClose={onClose} title={r.card.name}>
       <Row style={{ flexWrap: "nowrap" }}>
         <UnitTypeIcon icon={r.card.icon} flying={r.flying} size={22} />
         <Txt v="muted" style={{ flex: 1 }}>
-          {[typeLabel(t, r.card.type), r.flying ? t("unit.flying") : "", `${r.card.points} ${t("common.pointsShort")}`, limit.text].filter(Boolean).join(" · ")}
+          {[typeLabel(t, r.card.type), r.flying ? t("unit.flying") : "", `${r.card.points} ${t("common.pointsShort")}`, regiment ? t("army.max", { n: 1 }) : limit.text].filter(Boolean).join(" · ")}
         </Txt>
         <Stepper
-          value={r.copies.length}
-          onMinus={() => update((l) => removeOneOf(l, r.card.id))}
-          onPlus={() => update((l) => addEntry(l, unit))}
+          value={r.card.count}
+          onMinus={regiment ? toggle : () => update((l) => removeOneOf(l, id))}
+          onPlus={() => unit && update((l) => addEntry(l, unit))}
           minusLabel={t("army.remove", { name: r.card.name })}
           plusLabel={t("army.add", { name: r.card.name })}
-          plusDisabled={!limit.canAdd}
+          plusDisabled={regiment || !limit.canAdd}
         />
       </Row>
       <Row gap={4}>
         <StatChips card={r.card} />
       </Row>
       <UnitRules r={r} />
-      <SectionTitle title={t("army.copies", { count: r.copies.length })} />
-      <CopyList view={view} r={r} update={update} framed />
+      {!regiment && (
+        <>
+          <SectionTitle title={t("army.copies", { count: r.copies.length })} />
+          <CopyList view={view} r={r} update={update} framed />
+        </>
+      )}
     </Sheet>
   );
 }
@@ -58,9 +64,10 @@ export function TableView({ id, view, update, header }: { id: string; view: Army
   const roster = useMemo(() => armyRoster(view.def, view.list, view.ctx), [view]);
   const sections = useSections(roster);
   const [openId, setOpenId] = useState<string | null>(null);
-  const openUnit = roster.find((r) => r.card.id === openId);
+  const hired = useHired(view);
+  const openUnit = [...roster, ...hired].find((r) => r.card.id === openId);
   const attacks: Column = { label: t("statShort.attacks"), w: 44, value: (r) => r.card.attacks };
-  const count: Column = { label: t("stat.count"), w: 30, bold: true, value: (r) => String(r.copies.length) };
+  const count: Column = { label: t("stat.count"), w: 30, bold: true, value: (r) => String(r.card.count) };
   // Postavy nemají zásahy ani zbroj, místo nich mají jen velení.
   const characterCols: Column[] = [attacks, { label: t("statShort.command"), w: 52, value: (r) => r.card.command }, count];
   const unitCols: Column[] = [
@@ -69,67 +76,80 @@ export function TableView({ id, view, update, header }: { id: string; view: Army
     { label: t("statShort.armour"), w: 52, value: (r) => r.card.armour },
     count,
   ];
+  // Najatí hrdinové mají jiné sloupce než jednotky, proto vlastní tabulku.
+  const hiredHeroes = hired.filter((r) => r.card.kind === "character");
+  const hiredTroops = hired.filter((r) => r.card.kind !== "character");
+  const table = (characters: boolean, units: RosterUnit[]) => {
+    const cols = characters ? characterCols : unitCols;
+    return (
+      <Card style={{ padding: 0, gap: 0 }}>
+        <View style={{ flexDirection: "row", paddingHorizontal: 10, paddingTop: 6 }}>
+          <Txt v="label" style={{ flex: 1 }}>
+            {t("stat.unit")}
+          </Txt>
+          {cols.map((c) => (
+            <Txt key={c.label} v="label" style={{ width: c.w, textAlign: "center" }}>
+              {c.label}
+            </Txt>
+          ))}
+          <View style={{ width: 18 }} />
+        </View>
+        {units.map((r, k) => {
+          const gear = r.loadouts.filter((l) => l.names.length);
+          const nums = [...new Set(r.card.rules.flatMap((x) => (x.number !== undefined ? [`*${x.number}`] : [])))];
+          const sub = [...nums, ...gear.map((l) => loadoutLabel(t, l, true))].join(" · ");
+          return (
+            <Pressable
+              key={r.card.id}
+              accessibilityRole="button"
+              accessibilityLabel={r.card.name}
+              onPress={() => setOpenId(r.card.id)}
+              style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: k ? colors.subtle : colors.border }}
+            >
+              <View style={{ width: 30 }}>
+                <UnitTypeIcon icon={r.card.icon} flying={r.flying} size={18} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Txt v="bold" style={{ fontSize: 16 }} numberOfLines={2}>
+                  {r.card.name}
+                </Txt>
+                {sub ? (
+                  <Txt v="small" color={colors.warnText}>
+                    {sub}
+                  </Txt>
+                ) : null}
+              </View>
+              {cols.map((c) => (
+                <Txt key={c.label} v={c.bold ? "bold" : "medium"} style={{ width: c.w, textAlign: "center", fontSize: 15 }}>
+                  {c.value(r)}
+                </Txt>
+              ))}
+              <Icon name="chevronRight" size={18} color={colors.muted} />
+            </Pressable>
+          );
+        })}
+      </Card>
+    );
+  };
   return (
     <View style={{ flex: 1 }}>
       <Body bottom={96}>
         {header}
         {view.list.entries.length === 0 && !view.list.regiments?.length && <Txt v="muted">{t("army.empty")}</Txt>}
-        {sections.map(({ section, units, points }) => {
-          const cols = section === "characters" ? characterCols : unitCols;
-          return (
-            <View key={section} style={{ gap: 6 }}>
-              <SectionTitle title={t(`section.${section}` as const)} right={`${points} ${t("common.pointsShort")}`} />
-              <Card style={{ padding: 0, gap: 0 }}>
-                <View style={{ flexDirection: "row", paddingHorizontal: 10, paddingTop: 6 }}>
-                  <Txt v="label" style={{ flex: 1 }}>
-                    {t("stat.unit")}
-                  </Txt>
-                  {cols.map((c) => (
-                    <Txt key={c.label} v="label" style={{ width: c.w, textAlign: "center" }}>
-                      {c.label}
-                    </Txt>
-                  ))}
-                  <View style={{ width: 18 }} />
-                </View>
-                {units.map((r, k) => {
-                  const gear = r.loadouts.filter((l) => l.names.length);
-                  const nums = [...new Set(r.card.rules.flatMap((x) => (x.number !== undefined ? [`*${x.number}`] : [])))];
-                  const sub = [...nums, ...gear.map((l) => loadoutLabel(t, l, true))].join(" · ");
-                  return (
-                    <Pressable
-                      key={r.card.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={r.card.name}
-                      onPress={() => setOpenId(r.card.id)}
-                      style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: k ? colors.subtle : colors.border }}
-                    >
-                      <View style={{ width: 30 }}>
-                        <UnitTypeIcon icon={r.card.icon} flying={r.flying} size={18} />
-                      </View>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Txt v="bold" style={{ fontSize: 16 }} numberOfLines={1}>
-                          {r.card.name}
-                        </Txt>
-                        {sub ? (
-                          <Txt v="small" color={colors.warnText}>
-                            {sub}
-                          </Txt>
-                        ) : null}
-                      </View>
-                      {cols.map((c) => (
-                        <Txt key={c.label} v={c.bold ? "bold" : "medium"} style={{ width: c.w, textAlign: "center", fontSize: 15 }}>
-                          {c.value(r)}
-                        </Txt>
-                      ))}
-                      <Icon name="chevronRight" size={18} color={colors.muted} />
-                    </Pressable>
-                  );
-                })}
-              </Card>
-            </View>
-          );
-        })}
-        <ArmyFooter view={view} update={update} />
+        {sections.map(({ section, units, points }) => (
+          <View key={section} style={{ gap: 6 }}>
+            <SectionTitle title={t(`section.${section}` as const)} right={`${points} ${t("common.pointsShort")}`} />
+            {table(section === "characters", units)}
+          </View>
+        ))}
+        {hired.length > 0 && (
+          <View style={{ gap: 6 }}>
+            <SectionTitle title={t("section.regiments")} right={`${hired.reduce((n, r) => n + r.points, 0)} ${t("common.pointsShort")}`} />
+            {hiredHeroes.length > 0 && table(true, hiredHeroes)}
+            {hiredTroops.length > 0 && table(false, hiredTroops)}
+          </View>
+        )}
+        <ArmyFooter view={view} />
       </Body>
       <AddUnitFab id={id} />
       <UnitSheet view={view} r={openUnit} onClose={() => setOpenId(null)} update={update} />
