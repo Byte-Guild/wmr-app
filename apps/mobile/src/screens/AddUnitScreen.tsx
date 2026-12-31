@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import type { SpecialRule, Unit } from "@wmr/data";
-import { armyTiers, formatArmour, regimentRuleIds, unitAllowance, unitIcon } from "@wmr/core";
+import { armyTiers, formatArmour, regimentRuleIds, searchMatcher, unitAllowance, unitIcon } from "@wmr/core";
 import { addEntry, toggleRegiment } from "../army/edits.ts";
 import { SECTION_ORDER, sectionOf, typeLabel } from "../labels.ts";
 import type { SectionKey } from "../labels.ts";
@@ -84,11 +84,11 @@ export function AddUnitScreen({ id }: { id: string }) {
   if (!saved || !view) return null;
   const { list, def, ctx, points } = view;
   const hireable = (ctx.regiments?.units ?? []).filter((r) => r.alliedWith.includes(def.id));
-  const q = query.trim().toLowerCase();
+  const match = searchMatcher(query);
   // Postavy vždy první, jinak pořadí z knihy armád (data mají postavy až za jednotkami).
   const ordered = [...def.units.filter((u) => u.kind === "character"), ...def.units.filter((u) => u.kind === "troop")];
-  const units = ordered.filter((u) => (filter === "all" || filter === sectionOf(u)) && (!q || u.name.toLowerCase().includes(q)));
-  const regiments = filter === "all" || filter === "regiments" ? hireable.filter((r) => !q || r.name.toLowerCase().includes(q)) : [];
+  const units = ordered.filter((u) => (filter === "all" || filter === sectionOf(u)) && match(u.name));
+  const regiments = filter === "all" || filter === "regiments" ? hireable.filter((r) => match(r.name)) : [];
   const maxHired = (ctx.regiments?.maxPerThousand ?? 1) * armyTiers(list.size, ctx.selection?.tierPoints).tiers;
 
   const full = (list.regiments?.length ?? 0) >= maxHired;
