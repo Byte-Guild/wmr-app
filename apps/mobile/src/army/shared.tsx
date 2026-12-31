@@ -12,7 +12,8 @@ import type { ArmyView } from "../state.tsx";
 import { RADIUS } from "../theme.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Accordion, ItemBody, itemMeta, RuleText } from "../ui/rules.tsx";
-import { Badge, Button, Card, IconButton, Pill, Row, SectionTitle, Sheet, Txt } from "../ui/kit.tsx";
+import { Badge, Button, Card, IconButton, PillGroup, Row, SectionTitle, Sheet, Txt, usePillTip } from "../ui/kit.tsx";
+import type { PillOption } from "../ui/kit.tsx";
 import { removeEntry, toggleExtra, toggleItem } from "./edits.ts";
 
 // Společné části detailu armády pro všechny tři vzhledy (karty, hra/úpravy, tabulka).
@@ -200,45 +201,34 @@ export function CopyRow({ unitName, copy, n, open, onToggle, update, editable = 
 /** Výběr jízdních zvířat, přídavků a předmětů pro jeden kus. Obsazená výbava je zašedlá a klepnutí řekne, kdo ji má. */
 export function CopyEditor({ view, index, update }: { view: ArmyView; index: number; update: Update }) {
   const { t } = useSettings();
-  const { notify } = useAppData();
+  const tip = usePillTip();
   const { def, ctx, list } = view;
   const e = list.entries[index];
   if (!e) return null;
   const extras = offeredExtras(def, ctx, list, index);
   const items = offeredItems(def, ctx, list, index);
-  const pick = (name: string, block: EquipmentBlock | undefined, toggle: () => void) => {
-    const blocked = block && blockText(t, block, name, view);
-    return { blocked, onPress: blocked ? () => notify(blocked) : toggle };
-  };
+  const why = (name: string, block: EquipmentBlock | undefined) => block && blockText(t, block, name, view);
+  const extraOptions = extras.map(({ extra: x, block }): PillOption => {
+    const on = e.extras?.includes(x.id) ?? false;
+    return { key: x.id, label: `${on ? "✓ " : ""}${x.name} +${x.points}`, active: on, blocked: why(x.name, block), onPress: () => update((l) => toggleExtra(l, index, x)) };
+  });
+  const itemOptions = items.map(({ item, fit, block, replaces }): PillOption => {
+    const on = e.items?.includes(item.id) ?? false;
+    const grade = fit.variant ? ` (${gradeLabel(t, fit.variant)})` : "";
+    return { key: item.id, label: `${on ? "✓ " : ""}${item.name} +${fit.points}${grade}`, active: on, blocked: why(item.name, block), onPress: () => update((l) => toggleItem(l, index, item.id, replaces)) };
+  });
   return (
     <View style={{ gap: 8 }}>
       {extras.length > 0 && (
         <>
           <Txt v="label">{t("army.mounts").toUpperCase()}</Txt>
-          <Row gap={6}>
-            {extras.map(({ extra: x, block }) => {
-              const on = e.extras?.includes(x.id) ?? false;
-              return <Pill key={x.id} label={`${on ? "✓ " : ""}${x.name} +${x.points}`} active={on} {...pick(x.name, block, () => update((l) => toggleExtra(l, index, x)))} />;
-            })}
-          </Row>
+          <PillGroup options={extraOptions} tip={tip} />
         </>
       )}
       {items.length > 0 && (
         <>
           <Txt v="label">{t("army.items").toUpperCase()}</Txt>
-          <Row gap={6}>
-            {items.map(({ item, fit, block, replaces }) => {
-              const on = e.items?.includes(item.id) ?? false;
-              return (
-                <Pill
-                  key={item.id}
-                  label={`${on ? "✓ " : ""}${item.name} +${fit.points}${fit.variant ? ` (${gradeLabel(t, fit.variant)})` : ""}`}
-                  active={on}
-                  {...pick(item.name, block, () => update((l) => toggleItem(l, index, item.id, replaces)))}
-                />
-              );
-            })}
-          </Row>
+          <PillGroup options={itemOptions} tip={tip} />
         </>
       )}
       {extras.length === 0 && items.length === 0 && <Txt v="muted">{t("army.noItems")}</Txt>}

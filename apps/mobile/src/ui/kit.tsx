@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import type { ComponentRef, ReactNode, RefObject } from "react";
 import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import type { ScrollViewInstance, StyleProp, TextStyle, ViewStyle } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
@@ -334,6 +334,99 @@ export function Pill({ label, active, blocked, onPress }: { label: string; activ
   );
 }
 
+export interface PillOption {
+  key: string;
+  label: string;
+  active?: boolean;
+  /** Proč volba nejde vybrat (viz Pill). */
+  blocked?: string;
+  onPress: () => void;
+}
+
+const TIP_MS = 4000;
+
+/** Která zašedlá volba právě ukazuje bublinu s důvodem (`key` volby); po chvíli zmizí sama. */
+export function usePillTip() {
+  const [tip, setTip] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const show = useCallback((key: string | null) => {
+    clearTimeout(timer.current);
+    setTip(key);
+    if (key !== null) timer.current = setTimeout(() => setTip(null), TIP_MS);
+  }, []);
+  return { tip, show };
+}
+
+/** Skupina voleb; klepnutí na zašedlou ukáže důvod v bublině nad ní. Víc skupin vedle sebe sdílí jeden `tip`, aby svítila jen jedna bublina. */
+export function PillGroup({ options, tip }: { options: PillOption[]; tip: ReturnType<typeof usePillTip> }) {
+  const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
+  const [places, setPlaces] = useState<Record<string, { x: number; y: number; width: number }>>({});
+  const open = options.find((o) => o.blocked && o.key === tip.tip);
+  const place = open && places[open.key];
+  return (
+    <View
+      style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
+      onLayout={(e) => {
+        setWidth(e.nativeEvent.layout.width);
+        setHeight(e.nativeEvent.layout.height);
+      }}
+    >
+      {options.map((o) => (
+        <View
+          key={o.key}
+          onLayout={(e) => {
+            const { x, y, width: w } = e.nativeEvent.layout;
+            setPlaces((p) => ({ ...p, [o.key]: { x, y, width: w } }));
+          }}
+        >
+          <Pill
+            label={o.label}
+            active={o.active}
+            blocked={o.blocked}
+            onPress={() => {
+              tip.show(o.blocked ? o.key : null);
+              if (!o.blocked) o.onPress();
+            }}
+          />
+        </View>
+      ))}
+      {open && place ? <Bubble key={open.key} text={open.blocked!} center={place.x + place.width / 2} bottom={height - place.y + 2} areaWidth={width} /> : null}
+    </View>
+  );
+}
+
+const ARROW = 7;
+/** Zlatý lem bubliny; zatím vypnutý, zapne se přepnutím na true. */
+const BUBBLE_BORDER: boolean = false;
+
+/** Bublina se šipkou dolů na `center`; do stran nepřesáhne `areaWidth`. Je-li nad horním okrajem posuvného obsahu, obsah se k ní posune. */
+function Bubble({ text, center, bottom, areaWidth }: { text: string; center: number; bottom: number; areaWidth: number }) {
+  const { colors } = useSettings();
+  const reveal = useContext(RevealContext);
+  const node = useRef<ComponentRef<typeof View>>(null);
+  const [w, setW] = useState(0);
+  const left = Math.max(0, Math.min(center - w / 2, areaWidth - w));
+  return (
+    <View
+      ref={node}
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      onLayout={() => reveal?.(node)}
+      // Do změření šířky je průhledná, aby neposkočila.
+      style={{ position: "absolute", left: 0, right: 0, bottom, alignItems: "flex-start", opacity: w ? 1 : 0 }}
+    >
+      <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ marginLeft: left, marginRight: w ? -left : 0, maxWidth: Math.min(360, areaWidth), backgroundColor: colors.text, borderWidth: BUBBLE_BORDER ? 1 : 0, borderColor: colors.gold, borderRadius: RADIUS, paddingHorizontal: 12, paddingVertical: 8 }}>
+        <Txt v="medium" color={colors.bg} style={{ fontSize: 15 }}>
+          {text}
+        </Txt>
+      </View>
+      <View style={{ marginLeft: center - ARROW, width: 0, height: 0, borderLeftWidth: ARROW, borderRightWidth: ARROW, borderTopWidth: ARROW, borderLeftColor: "transparent", borderRightColor: "transparent", borderTopColor: colors.text }} />
+    </View>
+  );
+}
+
 /** Textové pole; `label` = nadpis nad polem, `spokenLabel` = název jen pro čtečku, `hint` = popisek pod polem, `right` = tlačítko uvnitř pole vpravo, `selectOnFocus` = psaní rovnou přepíše celý předvyplněný text, `numeric` = číselná klávesnice. */
 export function Field({ value, onChange, placeholder, label, spokenLabel, hint, multiline, search, autoFocus, selectOnFocus, numeric, right }: { value: string; onChange: (s: string) => void; placeholder?: string; label?: string; spokenLabel?: string; hint?: string; multiline?: boolean; search?: boolean; autoFocus?: boolean; selectOnFocus?: boolean; numeric?: boolean; right?: ReactNode }) {
   const { colors } = useSettings();
@@ -379,11 +472,28 @@ export function SectionTitle({ title, right }: { title: string; right?: ReactNod
   );
 }
 
+type Reveal = (node: RefObject<ComponentRef<typeof View> | null>) => void;
+
+/** Posune nejbližší posuvný obsah tak, aby prvek nebyl schovaný za jeho horním okrajem. */
+const RevealContext = createContext<Reveal | null>(null);
+
+function useReveal(scroll: RefObject<ScrollViewInstance | null>, offset: () => number): Reveal {
+  return (node) =>
+    node.current?.measureInWindow((_x, y) =>
+      scroll.current?.getNativeScrollRef()?.measureInWindow((_sx, top) => {
+        if (y < top + 4) scroll.current?.scrollTo({ y: Math.max(0, offset() - (top - y) - 8), animated: true });
+      }),
+    );
+}
+
 /** Obsah obrazovky s posunem; `bottom` = místo pro plovoucí tlačítko nebo spodní lištu. */
 export function Body({ children, bottom = 24, gap = 10 }: { children: ReactNode; bottom?: number; gap?: number }) {
+  const scroll = useRef<ScrollViewInstance>(null);
+  const offset = useRef(0);
+  const reveal = useReveal(scroll, () => offset.current);
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: bottom, gap, width: "100%", maxWidth: 720, alignSelf: "center" }} keyboardShouldPersistTaps="handled">
-      {children}
+    <ScrollView ref={scroll} scrollEventThrottle={16} onScroll={(e) => void (offset.current = e.nativeEvent.contentOffset.y)} contentContainerStyle={{ padding: 16, paddingBottom: bottom, gap, width: "100%", maxWidth: 720, alignSelf: "center" }} keyboardShouldPersistTaps="handled">
+      <RevealContext.Provider value={reveal}>{children}</RevealContext.Provider>
     </ScrollView>
   );
 }
@@ -430,6 +540,7 @@ function SheetScroll({ children, bottomPadding }: { children: ReactNode; bottomP
   const { colors, t } = useSettings();
   const scroll = useRef<ScrollViewInstance>(null);
   const size = useRef({ view: 0, content: 0, offset: 0 });
+  const reveal = useReveal(scroll, () => size.current.offset);
   const [more, setMore] = useState(false);
   const update = (change: Partial<typeof size.current>) => {
     const s = Object.assign(size.current, change);
@@ -450,7 +561,7 @@ function SheetScroll({ children, bottomPadding }: { children: ReactNode; bottomP
         onScrollEndDrag={(e) => update({ offset: e.nativeEvent.contentOffset.y })}
         onMomentumScrollEnd={(e) => update({ offset: e.nativeEvent.contentOffset.y })}
       >
-        {children}
+        <RevealContext.Provider value={reveal}>{children}</RevealContext.Provider>
       </ScrollView>
       {more && (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, alignItems: "center", justifyContent: "flex-end" }}>
