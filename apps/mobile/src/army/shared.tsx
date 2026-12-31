@@ -119,16 +119,18 @@ export function StatChip({ label, value, light }: { label: string; value: string
   );
 }
 
-/** Statistiky jednotky jako dlaždice: postavy velení a útok, ostatní útok / zásahy / zbroj. `detail` přidá pohyb (první) a u střeleckých dostřel (za útokem). */
+/** Statistiky jednotky jako dlaždice: postavy velení a útok, ostatní útok / zásahy / zbroj. `detail` přidá pohyb (první), u střeleckých dostřel (za útokem) a velikost v počtu stojanů (poslední). */
 export function statChips(t: ReturnType<typeof useSettings>["t"], c: UnitCard, detail = false): { label: string; value: string }[] {
   const move = detail && c.move ? [{ label: t("statShort.move"), value: c.move }] : [];
-  if (c.kind === "character") return [...move, { label: t("statShort.command"), value: c.command }, { label: t("statShort.attacks"), value: c.attacks }];
+  const size = detail ? [{ label: t("statShort.size"), value: c.unitSize }] : [];
+  if (c.kind === "character") return [...move, { label: t("statShort.command"), value: c.command }, { label: t("statShort.attacks"), value: c.attacks }, ...size];
   return [
     ...move,
     { label: t("statShort.attacks"), value: c.attacks },
     ...(detail && c.range ? [{ label: t("statShort.range"), value: c.range }] : []),
     { label: t("statShort.hits"), value: c.hits },
     { label: t("statShort.armour"), value: c.armour },
+    ...size,
   ];
 }
 

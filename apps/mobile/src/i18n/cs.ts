@@ -191,7 +191,7 @@ export const cs: Record<MessageKey, Message> = {
   "statShort.hits": "Zás.",
   "statShort.armour": "Zbr.",
   "statShort.command": "Vel.",
-  "statShort.size": "Vlk.",
+  "statShort.size": "Stoj.",
 
   "add.title": "Přidat jednotku",
   "add.subtitle": "{name} · zbývá {left} b.",
