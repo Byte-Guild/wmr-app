@@ -1,7 +1,9 @@
 export type * from "./types.ts";
 export { validateArmy, armyPoints, entryPoints, armyTiers, canAttach, countUnits, effectiveCountsAs } from "./validate.ts";
-export { findItem, availableItems, eligibleItems, itemFit, hostRoles, isGeneralItem, entryItemPoints, offeredItems, packContext, uniqueGeneralItems } from "./items.ts";
+export { findItem, availableItems, eligibleItems, itemFit, hostRoles, isGeneralItem, entryItemPoints, packContext, uniqueGeneralItems } from "./items.ts";
 export type { PackExtras, ItemFit } from "./items.ts";
+export { offeredExtras, offeredItems } from "./equipment.ts";
+export type { EquipmentBlock, OfferedExtra, OfferedItem } from "./equipment.ts";
 export { requiredEntries, unitAllowance } from "./limits.ts";
 export { armyListText } from "./text.ts";
 export { AUTO_NAME_MARK, pickArmyName } from "./armyName.ts";

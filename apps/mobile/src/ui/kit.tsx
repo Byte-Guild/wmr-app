@@ -316,16 +316,18 @@ export function Segmented<V extends string>({ options, value, onChange }: { opti
   );
 }
 
-export function Pill({ label, active, onPress }: { label: string; active?: boolean; onPress: () => void }) {
+/** `blocked` = proč volba teď nejde vybrat: štítek zešedne, ale dá se na něj klepnout (onPress ukáže důvod) a čtečka důvod přečte. */
+export function Pill({ label, active, blocked, onPress }: { label: string; active?: boolean; blocked?: string; onPress: () => void }) {
   const { colors } = useSettings();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={blocked ? `${label}. ${blocked}` : undefined}
       accessibilityState={{ selected: !!active }}
       onPress={onPress}
-      style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", borderWidth: 1, borderColor: active ? colors.text : colors.border, backgroundColor: active ? colors.text : colors.card }}
+      style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", borderWidth: 1, borderColor: active ? colors.text : blocked ? colors.subtle : colors.border, backgroundColor: active ? colors.text : blocked ? colors.subtle : colors.card, opacity: blocked ? 0.6 : 1 }}
     >
-      <Txt v="bold" color={active ? colors.bg : colors.text} style={{ fontSize: 15 }}>
+      <Txt v="bold" color={active ? colors.bg : blocked ? colors.muted : colors.text} style={{ fontSize: 15 }}>
         {label}
       </Txt>
     </Pressable>
