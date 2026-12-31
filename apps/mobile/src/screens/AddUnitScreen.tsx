@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import type { Unit } from "@wmr/data";
+import type { SpecialRule, Unit } from "@wmr/data";
 import { armyTiers, formatArmour, unitAllowance, unitIcon } from "@wmr/core";
 import { addEntry, toggleRegiment } from "../army/edits.ts";
 import { SECTION_ORDER, sectionOf, typeLabel } from "../labels.ts";
@@ -10,7 +10,7 @@ import { useAppData, useArmyView } from "../state.tsx";
 import { Icon } from "../ui/Icon.tsx";
 import { RuleList } from "../ui/rules.tsx";
 import { UnitTypeIcon } from "../ui/UnitTypeIcon.tsx";
-import { Badge, Body, Button, Card, Field, Pill, Row, Screen, TopBar, Txt } from "../ui/kit.tsx";
+import { Badge, Body, Card, Field, Pill, Row, Screen, TopBar, Txt } from "../ui/kit.tsx";
 
 type Filter = "all" | SectionKey | "regiments";
 
@@ -27,9 +27,52 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Řádek jednotky nebo regimentu: typ, statistiky, limity, tlačítko + a na rozklik speciální pravidla. */
+function UnitRow({ unit: u, rules, count, min, max, canAdd, open, onToggle, onAdd }: { unit: Unit; rules: SpecialRule[]; count: number; min: number | null; max: number | null; canAdd: boolean; open: boolean; onToggle: () => void; onAdd: () => void }) {
+  const { t, colors } = useSettings();
+  return (
+    <Card style={{ padding: 0, opacity: canAdd ? 1 : 0.6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, paddingLeft: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onToggle} style={{ flex: 1, minWidth: 0, gap: 6 }}>
+          <Row gap={6}>
+            <UnitTypeIcon icon={unitIcon(u)} flying={u.flying} />
+            <Txt v="bold">{u.name}</Txt>
+            <Txt v="muted" style={{ fontSize: 14 }}>
+              {typeLabel(t, u.type)}
+            </Txt>
+            {count > 0 && <Badge label={t("add.inArmy", { n: count })} />}
+            {(u.rules?.length ?? 0) > 0 && <Icon name={open ? "chevronUp" : "chevronDown"} size={16} color={colors.muted} />}
+          </Row>
+          <Row gap={2} style={{ flexWrap: "nowrap" }}>
+            <Stat label={t("statShort.attacks")} value={u.attacks} />
+            {u.kind === "character" ? <Stat label={t("statShort.command")} value={String(u.command ?? "-")} /> : <Stat label={t("statShort.hits")} value={String(u.hits ?? "-")} />}
+            {u.kind !== "character" && <Stat label={t("statShort.armour")} value={formatArmour(u)} />}
+            <Stat label={t("stat.points")} value={String(u.points)} />
+            <Stat label={t("stat.minMax")} value={t("army.minMax", { min: min ?? "–", max: max ?? "–" })} />
+          </Row>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("army.add", { name: u.name })}
+          disabled={!canAdd}
+          onPress={onAdd}
+          style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 10, backgroundColor: canAdd ? colors.accent : colors.disabled, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
+        >
+          <Icon name="plus" color={colors.onAccent} strokeWidth={2.6} />
+        </Pressable>
+      </View>
+      {open && (u.rules?.length ?? 0) > 0 && (
+        <View style={{ borderTopWidth: 1, borderTopColor: colors.border, padding: 12 }}>
+          <RuleList ids={u.rules ?? []} rules={rules} />
+        </View>
+      )}
+    </Card>
+  );
+}
+
 /** Výběr jednotek k přidání: hledání, filtr podle sekce, statistiky, limity a Regiments of Renown. */
 export function AddUnitScreen({ id }: { id: string }) {
-  const { t, colors } = useSettings();
+  const { t } = useSettings();
   const app = useAppData();
   const saved = app.armies.find((a) => a.id === id);
   const view = useArmyView(saved?.list);
@@ -48,9 +91,16 @@ export function AddUnitScreen({ id }: { id: string }) {
   const regiments = filter === "all" || filter === "regiments" ? hireable.filter((r) => !q || r.name.toLowerCase().includes(q)) : [];
   const maxHired = (ctx.regiments?.maxPerThousand ?? 1) * armyTiers(list.size, ctx.selection?.tierPoints).tiers;
 
+  const full = (list.regiments?.length ?? 0) >= maxHired;
+
   const add = (u: Unit) => {
     app.update(id, (l) => addEntry(l, u));
     app.notify(t("add.added", { name: u.name }));
+  };
+
+  const hire = (r: Unit) => {
+    app.update(id, (l) => (l.regiments?.includes(r.id) ? {} : toggleRegiment(l, r.id)));
+    app.notify(t("add.added", { name: r.name }));
   };
 
   const filters: { key: Filter; label: string }[] = [
@@ -73,44 +123,8 @@ export function AddUnitScreen({ id }: { id: string }) {
       <Body bottom={32} gap={8}>
         {units.map((u) => {
           const a = unitAllowance(def, list, u.id, ctx);
-          const isOpen = open === u.id;
           return (
-            <Card key={u.id} style={{ padding: 0, opacity: a.canAdd ? 1 : 0.6 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, padding: 10, paddingLeft: 12 }}>
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => setOpen(isOpen ? null : u.id)} style={{ flex: 1, minWidth: 0, gap: 6 }}>
-                  <Row gap={6}>
-                    <UnitTypeIcon icon={unitIcon(u)} flying={u.flying} />
-                    <Txt v="bold">{u.name}</Txt>
-                    <Txt v="muted" style={{ fontSize: 14 }}>
-                      {typeLabel(t, u.type)}
-                    </Txt>
-                    {a.count > 0 && <Badge label={t("add.inArmy", { n: a.count })} />}
-                    {(u.rules?.length ?? 0) > 0 && <Icon name={isOpen ? "chevronUp" : "chevronDown"} size={16} color={colors.muted} />}
-                  </Row>
-                  <Row gap={2} style={{ flexWrap: "nowrap" }}>
-                    <Stat label={t("statShort.attacks")} value={u.attacks} />
-                    {u.kind === "character" ? <Stat label={t("statShort.command")} value={String(u.command ?? "-")} /> : <Stat label={t("statShort.hits")} value={String(u.hits ?? "-")} />}
-                    {u.kind !== "character" && <Stat label={t("statShort.armour")} value={formatArmour(u)} />}
-                    <Stat label={t("stat.points")} value={String(u.points)} />
-                    <Stat label={t("stat.minMax")} value={t("army.minMax", { min: a.min ?? "–", max: a.max ?? "–" })} />
-                  </Row>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t("army.add", { name: u.name })}
-                  disabled={!a.canAdd}
-                  onPress={() => add(u)}
-                  style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 10, backgroundColor: a.canAdd ? colors.accent : colors.disabled, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}
-                >
-                  <Icon name="plus" color={colors.onAccent} strokeWidth={2.6} />
-                </Pressable>
-              </View>
-              {isOpen && (
-                <View style={{ borderTopWidth: 1, borderTopColor: colors.border, padding: 12 }}>
-                  <RuleList ids={u.rules ?? []} rules={def.rules} />
-                </View>
-              )}
-            </Card>
+            <UnitRow key={u.id} unit={u} rules={def.rules} count={a.count} min={a.min} max={a.max} canAdd={a.canAdd} open={open === u.id} onToggle={() => setOpen(open === u.id ? null : u.id)} onAdd={() => add(u)} />
           );
         })}
         {units.some((u) => !unitAllowance(def, list, u.id, ctx).canAdd) && (
@@ -125,20 +139,19 @@ export function AddUnitScreen({ id }: { id: string }) {
             <Txt v="muted">{t("add.regimentsHint", { n: ctx.regiments?.maxPerThousand ?? 1 })}</Txt>
             {regiments.map((r) => {
               const hired = list.regiments?.includes(r.id) ?? false;
-              const full = !hired && (list.regiments?.length ?? 0) >= maxHired;
               return (
-                <Card key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, opacity: full ? 0.6 : 1 }}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Row gap={6}>
-                      <UnitTypeIcon icon={unitIcon(r)} flying={r.flying} />
-                      <Txt v="bold">{r.name}</Txt>
-                    </Row>
-                    <Txt v="muted" style={{ fontSize: 14 }}>
-                      {typeLabel(t, r.type)} · {r.attacks} / {r.hits ?? "-"} / {formatArmour(r)} · {r.points} {t("common.pointsShort")}
-                    </Txt>
-                  </View>
-                  <Button small variant={hired ? "primary" : "secondary"} label={hired ? `✓ ${t("add.hired")}` : t("add.hire")} disabled={full} onPress={() => app.update(id, (l) => toggleRegiment(l, r.id))} />
-                </Card>
+                <UnitRow
+                  key={r.id}
+                  unit={r}
+                  rules={ctx.regiments?.rules ?? []}
+                  count={hired ? 1 : 0}
+                  min={null}
+                  max={1}
+                  canAdd={!hired && !full}
+                  open={open === r.id}
+                  onToggle={() => setOpen(open === r.id ? null : r.id)}
+                  onAdd={() => hire(r)}
+                />
               );
             })}
           </View>

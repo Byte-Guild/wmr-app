@@ -136,12 +136,12 @@ export function ModesView({ id, view, update, header }: { id: string; view: Army
                 <StatsTable view={view} />
               </>
             )}
-            <ArmyFooter view={view} update={update} editable={false} showUnitRules />
+            <ArmyFooter view={view} showUnitRules />
           </>
         ) : (
           <>
             <UnitCardList view={view} update={update} showRules={false} />
-            <ArmyFooter view={view} update={update} />
+            <ArmyFooter view={view} />
           </>
         )}
       </Body>

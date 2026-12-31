@@ -197,8 +197,6 @@ export const cs: Record<MessageKey, Message> = {
   "add.inArmy": "v armádě: {n}",
   "add.blocked": "Šedé jednotky nejde přidat, jejich maximum je vyčerpané.",
   "add.added": "Přidáno: {name}.",
-  "add.hire": "Najmout",
-  "add.hired": "Najato",
   "add.regimentsHint": "Nejvýš {n} na každých celých 1000 bodů. Jsou tu jen regimenty, které tvoje armáda smí najmout.",
   "add.noRegiments": "Tahle armáda nemůže najímat Regiments of Renown.",
 
