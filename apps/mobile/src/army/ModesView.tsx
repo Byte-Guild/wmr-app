@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { armyRoster } from "@wmr/core";
 import type { UnitCard } from "@wmr/core";
 import { typeLabel } from "../labels.ts";
@@ -34,7 +34,10 @@ export function ModeSwitch({ value, onChange }: { value: PlayMode; onChange: (m:
   );
 }
 
-/** Tabulka statistik; pod jednotkou rozpis kusů podle výbavy (stejné kusy sečtené). */
+/** Nejvyšší zvětšení písma v číselných sloupcích, aby vedle nich zbylo místo na jméno. */
+const MAX_CELL_SCALE = 1.3;
+
+/** Tabulka statistik; vždy se vejde na šířku displeje (dlouhá jména se zalomí). Pod jednotkou rozpis kusů podle výbavy (stejné kusy sečtené). */
 export function StatsTable({ view }: { view: ArmyView }) {
   const { t, colors } = useSettings();
   const roster = useMemo(() => armyRoster(view.def, view.list, view.ctx), [view]);
@@ -43,25 +46,26 @@ export function StatsTable({ view }: { view: ArmyView }) {
   const hired = ref.cards.filter((c) => c.regiment);
   const cols = [
     { label: t("statShort.attacks"), w: 46 },
-    { label: t("statShort.hits"), w: 40 },
-    { label: t("statShort.armour"), w: 42 },
-    { label: t("statShort.command"), w: 38 },
-    { label: t("stat.count"), w: 32 },
+    { label: t("statShort.hits"), w: 32 },
+    { label: t("statShort.armour"), w: 32 },
+    { label: t("statShort.command"), w: 32 },
+    { label: t("stat.count"), w: 24 },
   ];
-  const cell = (i: number) => ({ width: cols[i]!.w, textAlign: "center" as const });
+  const scale = Math.max(1, Math.min(useWindowDimensions().fontScale, MAX_CELL_SCALE));
+  const cell = (i: number) => ({ width: cols[i]!.w * scale, textAlign: "center" as const });
   const line = (c: UnitCard, sub: string | undefined, top: boolean, flying = c.flying) => (
-    <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 7, borderTopWidth: top ? 1 : 0, borderTopColor: colors.subtle }}>
+    <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingVertical: 7, borderTopWidth: top ? 1 : 0, borderTopColor: colors.subtle }}>
       <View style={{ width: 30 }}>
         <UnitTypeIcon icon={c.icon} flying={flying} size={18} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Txt v="bold" style={{ fontSize: 16 }} numberOfLines={1}>
+        <Txt v="bold" style={{ fontSize: 16 }}>
           {c.name}
         </Txt>
         {sub ? <Txt v="small">{sub}</Txt> : null}
       </View>
       {[c.attacks, c.hits, c.armour, c.command, String(c.count)].map((v, i) => (
-        <Txt key={i} v={i === 4 ? "bold" : "medium"} style={[cell(i), { fontSize: 15 }]}>
+        <Txt key={i} maxScale={MAX_CELL_SCALE} v={i === 4 ? "bold" : "medium"} style={[cell(i), { fontSize: 15 }]}>
           {v}
         </Txt>
       ))}
@@ -69,42 +73,38 @@ export function StatsTable({ view }: { view: ArmyView }) {
   );
   return (
     <Card style={{ padding: 0, gap: 0 }}>
-      <ScrollView horizontal contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ flex: 1, minWidth: 340 }}>
-          <View style={{ flexDirection: "row", paddingHorizontal: 10, paddingVertical: 6 }}>
-            <Txt v="label" style={{ flex: 1 }}>
-              {t("stat.unit")}
-            </Txt>
-            {cols.map((c, i) => (
-              <Txt key={i} v="label" style={cell(i)}>
-                {c.label}
-              </Txt>
-            ))}
-          </View>
-          {sections.flatMap(({ units }) =>
-            units.map((r) => {
-              const split = r.loadouts.length > 1 || r.loadouts.some((l) => l.names.length);
-              return (
-                <View key={r.card.id}>
-                  {line(r.card, split ? undefined : typeLabel(t, r.card.type), true, r.flying)}
-                  {split &&
-                    r.loadouts.map((l, k) => (
-                      <View key={k} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 44, paddingRight: 10, paddingBottom: 4 }}>
-                        <Txt v="small" color={l.names.length ? colors.warnText : colors.muted} style={{ flex: 1 }}>
-                          {`└ ${loadoutLabel(t, l, false)}`}
-                        </Txt>
-                        <Txt v="small" style={cell(4)}>{`×${l.count}`}</Txt>
-                      </View>
-                    ))}
-                </View>
-              );
-            }),
-          )}
-          {hired.map((c) => (
-            <View key={c.id}>{line(c, t("play.regiment"), true)}</View>
-          ))}
-        </View>
-      </ScrollView>
+      <View style={{ flexDirection: "row", paddingHorizontal: 8, paddingVertical: 6 }}>
+        <Txt v="label" style={{ flex: 1 }}>
+          {t("stat.unit")}
+        </Txt>
+        {cols.map((c, i) => (
+          <Txt key={i} maxScale={MAX_CELL_SCALE} v="label" style={cell(i)}>
+            {c.label}
+          </Txt>
+        ))}
+      </View>
+      {sections.flatMap(({ units }) =>
+        units.map((r) => {
+          const split = r.loadouts.length > 1 || r.loadouts.some((l) => l.names.length);
+          return (
+            <View key={r.card.id}>
+              {line(r.card, split ? undefined : typeLabel(t, r.card.type), true, r.flying)}
+              {split &&
+                r.loadouts.map((l, k) => (
+                  <View key={k} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 42, paddingRight: 8, paddingBottom: 4 }}>
+                    <Txt v="small" color={l.names.length ? colors.warnText : colors.muted} style={{ flex: 1 }}>
+                      {`└ ${loadoutLabel(t, l, false)}`}
+                    </Txt>
+                    <Txt v="small" maxScale={MAX_CELL_SCALE} style={cell(4)}>{`×${l.count}`}</Txt>
+                  </View>
+                ))}
+            </View>
+          );
+        }),
+      )}
+      {hired.map((c) => (
+        <View key={c.id}>{line(c, t("play.regiment"), true)}</View>
+      ))}
     </Card>
   );
 }
